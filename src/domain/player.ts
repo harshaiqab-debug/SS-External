@@ -1,0 +1,113 @@
+import { VARIATIONS } from './library';
+import { WARMUP_SECONDS } from './generator';
+import type { Workout } from './types';
+
+export type Phase = 'intro' | 'warmup' | 'work' | 'rest' | 'done';
+
+export interface PlayerState {
+  workout: Workout;
+  phase: Phase;
+  exerciseIndex: number;
+  /** 1-based */
+  round: number;
+  side: 'left' | 'right' | null;
+  /** seconds left for timed phases; null when waiting for a tap */
+  remaining: number | null;
+  paused: boolean;
+  showIntroFor: Set<string>;
+}
+
+export type PlayerEvent =
+  | { type: 'tick' }
+  | { type: 'setDone' }
+  | { type: 'skip' }
+  | { type: 'pause' }
+  | { type: 'resume' }
+  | { type: 'introDone' };
+
+export function startPlayer(w: Workout, showIntroFor: Set<string>): PlayerState {
+  return { workout: w, phase: 'warmup', exerciseIndex: 0, round: 1, side: null, remaining: WARMUP_SECONDS, paused: false, showIntroFor };
+}
+
+function startWork(s: PlayerState, round: number, side: 'left' | 'right' | null = null): PlayerState {
+  const e = s.workout.exercises[s.exerciseIndex];
+  return {
+    ...s,
+    phase: 'work',
+    round,
+    side: side ?? (e.perSide ? 'left' : null),
+    remaining: e.target.kind === 'time' ? e.target.seconds : null,
+  };
+}
+
+function enterExercise(s: PlayerState, index: number): PlayerState {
+  if (index >= s.workout.exercises.length) return { ...s, phase: 'done', remaining: null, side: null };
+  const next = { ...s, exerciseIndex: index, round: 1, side: null };
+  if (s.showIntroFor.has(s.workout.exercises[index].variationId)) return { ...next, phase: 'intro', remaining: null };
+  return startWork(next, 1);
+}
+
+function finishSide(s: PlayerState): PlayerState {
+  const e = s.workout.exercises[s.exerciseIndex];
+  if (e.perSide && s.side === 'left') return startWork(s, s.round, 'right');
+  const lastExercise = s.exerciseIndex === s.workout.exercises.length - 1;
+  if (lastExercise && s.round >= e.rounds) return { ...s, phase: 'done', remaining: null, side: null };
+  return { ...s, phase: 'rest', remaining: e.restSeconds, side: null };
+}
+
+function endRest(s: PlayerState): PlayerState {
+  const e = s.workout.exercises[s.exerciseIndex];
+  return s.round < e.rounds ? startWork(s, s.round + 1) : enterExercise(s, s.exerciseIndex + 1);
+}
+
+export function step(s: PlayerState, e: PlayerEvent): PlayerState {
+  if (s.phase === 'done') return s;
+  switch (e.type) {
+    case 'pause':
+      return { ...s, paused: true };
+    case 'resume':
+      return { ...s, paused: false };
+    case 'skip':
+      return s.phase === 'warmup' ? enterExercise(s, 0) : enterExercise(s, s.exerciseIndex + 1);
+    case 'introDone':
+      return s.phase === 'intro' ? startWork(s, 1) : s;
+    case 'setDone':
+      if (s.phase === 'work') return finishSide(s);
+      if (s.phase === 'rest') return endRest(s);
+      if (s.phase === 'warmup') return enterExercise(s, 0);
+      return s;
+    case 'tick': {
+      if (s.paused || s.remaining === null) return s;
+      const remaining = s.remaining - 1;
+      if (remaining > 0) return { ...s, remaining };
+      if (s.phase === 'warmup') return enterExercise(s, 0);
+      if (s.phase === 'rest') return endRest(s);
+      if (s.phase === 'work') return finishSide(s);
+      return s;
+    }
+  }
+}
+
+export interface Cue {
+  beep: boolean;
+  say?: string;
+}
+
+export function cueFor(prev: PlayerState, next: PlayerState): Cue {
+  if (prev === next) return { beep: false };
+  const phaseChanged = prev.phase !== next.phase || prev.exerciseIndex !== next.exerciseIndex || prev.round !== next.round;
+  const countdown = !phaseChanged && next.remaining !== null && next.remaining <= 3 && next.remaining !== prev.remaining;
+  const sideSwitched = prev.side === 'left' && next.side === 'right';
+  let say: string | undefined;
+  if (next.phase === 'done') say = 'Workout complete';
+  else if (sideSwitched) say = 'Switch sides';
+  else if (
+    (next.phase === 'intro' || next.phase === 'work') &&
+    next.round === 1 &&
+    (prev.exerciseIndex !== next.exerciseIndex || prev.phase === 'warmup')
+  ) {
+    const v = VARIATIONS[next.workout.exercises[next.exerciseIndex].variationId];
+    say = `Next: ${v?.name ?? 'exercise'}`;
+  } else if (next.phase === 'rest' && prev.phase !== 'rest') say = 'Rest';
+  return { beep: phaseChanged || countdown || sideSwitched, ...(say ? { say } : {}) };
+}
