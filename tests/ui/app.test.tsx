@@ -362,3 +362,21 @@ test('export button is disabled while the share sheet is open', async () => {
   expect(btn).toBeEnabled();
   vi.unstubAllGlobals();
 });
+
+test('a new version shows an update banner on Home that applies it', async () => {
+  const { pwaMock } = await import('../mocks/pwa-register');
+  renderApp();
+  expect(screen.queryByText(/new version/i)).toBeNull();
+  act(() => pwaMock.opts?.onNeedRefresh?.());
+  expect(screen.getByText(/new version/i)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: /update now/i }));
+  expect(pwaMock.updateSW).toHaveBeenCalledWith(true);
+});
+
+test('the update banner never appears during a workout', async () => {
+  const { pwaMock } = await import('../mocks/pwa-register');
+  renderApp();
+  await user.click(start());
+  act(() => pwaMock.opts?.onNeedRefresh?.());
+  expect(screen.queryByText(/new version/i)).toBeNull();
+});

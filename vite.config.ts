@@ -11,8 +11,8 @@ export default defineConfig({
     react(),
     !process.env.VITEST &&
       VitePWA({
-        registerType: 'autoUpdate',
-        injectRegister: 'auto',
+        registerType: 'prompt',
+        injectRegister: false,
         includeAssets: ['icons/apple-touch-icon.png', 'icons/icon.svg'],
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2}'],
@@ -37,6 +37,7 @@ export default defineConfig({
       }),
   ],
   test: {
+    alias: { 'virtual:pwa-register': new URL('./tests/mocks/pwa-register.ts', import.meta.url).pathname },
     environment: 'jsdom',
     globals: true,
     setupFiles: ['tests/setup.ts'],

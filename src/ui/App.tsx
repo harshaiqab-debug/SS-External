@@ -12,6 +12,7 @@ import type { AppState, Feedback, ProgressState, SessionLog, Workout } from '../
 import { unlockAudio } from '../platform/audio';
 import { isStandalone, shouldShowInstallHint } from '../platform/install';
 import { keepAwake } from '../platform/wakeLock';
+import { startUpdateChecks, useUpdateAvailable } from '../platform/updates';
 import { loadState, requestPersistence, saveState } from '../storage/store';
 import { Done } from './Done';
 import { Dashboard } from './Dashboard';
@@ -81,7 +82,9 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
   }, []);
 
   useEffect(() => saveState(state, storage), [state, storage]);
+  const [updateAvailable, applyUpdate] = useUpdateAvailable();
   useEffect(() => {
+    startUpdateChecks();
     void requestPersistence();
     return () => releaseWake.current?.();
   }, []);
@@ -273,6 +276,8 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
             standalone: isStandalone(),
             dismissed: state.installHintDismissed,
           })}
+          updateAvailable={updateAvailable}
+          onUpdate={applyUpdate}
           onDismissInstallHint={() => setState((s) => ({ ...s, installHintDismissed: true }))}
           onStart={startWorkout}
           onDashboard={() => setScreen({ name: 'dashboard' })}

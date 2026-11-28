@@ -10,6 +10,8 @@ interface HomeProps {
   doneToday: boolean;
   recentCount: number;
   showInstallHint: boolean;
+  updateAvailable: boolean;
+  onUpdate: () => void;
   onDismissInstallHint: () => void;
   onStart: () => void;
   onDashboard: () => void;
@@ -33,6 +35,14 @@ export function Home(p: HomeProps) {
           </button>
         </nav>
       </div>
+      {p.updateAvailable && (
+        <aside className="update-banner card" aria-live="polite">
+          <p>A new version is ready.</p>
+          <button className="primary-button small" onClick={p.onUpdate}>
+            Update now
+          </button>
+        </aside>
+      )}
       {p.showInstallHint && (
         <aside className="install-hint">
           <p>

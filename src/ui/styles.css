@@ -1273,3 +1273,23 @@ input {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+.update-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  border: 2px solid var(--pineapple);
+}
+.update-banner p {
+  margin: 0;
+  flex: 1;
+  font-weight: 700;
+}
+.primary-button.small {
+  width: auto;
+  min-height: 48px;
+  font-size: 16px;
+  padding: 0 var(--space-4);
+  box-shadow: none;
+}
