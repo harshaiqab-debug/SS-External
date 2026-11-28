@@ -75,3 +75,17 @@ export interface Workout {
   exercises: PlannedExercise[];
   estimatedSeconds: number;
 }
+
+export interface Settings {
+  voice: boolean;
+}
+
+export interface AppState {
+  version: 1;
+  history: SessionLog[];
+  progress: ProgressState;
+  /** variation id → times the intro has been shown */
+  introsSeen: Record<string, number>;
+  settings: Settings;
+  installHintDismissed: boolean;
+}
