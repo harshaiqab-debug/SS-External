@@ -57,3 +57,21 @@ export interface LadderProgress {
 
 /** keyed by ladder id */
 export type ProgressState = Record<string, LadderProgress>;
+
+export interface PlannedExercise {
+  ladderId: string;
+  stepIndex: number;
+  variationId: string;
+  target: Target;
+  tempo: Tempo;
+  perSide: boolean;
+  rounds: number;
+  restSeconds: number;
+}
+
+export interface Workout {
+  dayType: DayType;
+  warmupVariationId: string;
+  exercises: PlannedExercise[];
+  estimatedSeconds: number;
+}
