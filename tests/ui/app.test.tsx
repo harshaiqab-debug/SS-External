@@ -197,11 +197,18 @@ test('body weight setting saves valid values only', async () => {
   await user.click(screen.getByRole('button', { name: /settings/i }));
   const input = screen.getByLabelText(/body weight/i);
   await user.clear(input);
+  await user.type(input, '300');
+  expect(loadState(mem).settings.weightKg).toBeUndefined();
+  await user.tab();
+  expect(loadState(mem).settings.weightKg).toBeUndefined();
+  expect(screen.getByRole('alert')).toHaveTextContent(/30 and 250/);
+  await user.clear(input);
   await user.type(input, '82');
+  await user.tab();
   expect(loadState(mem).settings.weightKg).toBe(82);
   await user.clear(input);
-  await user.type(input, '5');
-  expect(loadState(mem).settings.weightKg).toBe(82);
+  await user.tab();
+  expect(loadState(mem).settings.weightKg).toBeUndefined();
 });
 
 
@@ -278,4 +285,52 @@ test('no 5-more-minutes offer when already extended on Home', async () => {
   }
   expect(screen.getByRole('button', { name: /save workout/i })).toBeInTheDocument();
   expect(loadState(mem).history[0].extended).toBe(true);
+});
+
+
+async function skipToOffer() {
+  for (let i = 0; i < 20 && !screen.queryByText(/got 5 more minutes/i); i++)
+    await user.click(screen.getByRole('button', { name: /^skip/i }));
+}
+
+test('the workout is saved while the 5-more-minutes offer is showing', async () => {
+  const { unmount } = renderApp();
+  await user.click(start());
+  await skipToOffer();
+  unmount();
+  expect(loadState(mem).history).toHaveLength(1);
+  expect(loadState(mem).history[0].completed).toBe(true);
+});
+
+test('time spent on the offer does not count as workout time', async () => {
+  renderApp();
+  await user.click(start());
+  clock = new Date(2026, 10, 28, 9, 12);
+  await skipToOffer();
+  clock = new Date(2026, 10, 28, 9, 52);
+  await user.click(screen.getByRole('button', { name: /^finish$/i }));
+  expect(loadState(mem).history[0].durationSeconds).toBe(720);
+});
+
+test('keep going updates the same workout and shows intros for new moves', async () => {
+  renderApp();
+  await user.click(start());
+  await skipToOffer();
+  await user.click(screen.getByRole('button', { name: /keep going/i }));
+  await user.click(screen.getByRole('button', { name: /skip rest/i }));
+  expect(screen.getByRole('button', { name: /start exercise/i })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: /incline dumbbell press/i })).toBeInTheDocument();
+  await skipToEnd();
+  const h = loadState(mem).history;
+  expect(h).toHaveLength(1);
+  expect(h[0].extended).toBe(true);
+  expect(loadState(mem).introsSeen['db-incline-press']).toBe(1);
+});
+
+test('extended plan renders without duplicate React keys', async () => {
+  const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+  renderApp({ ...defaultState(), history: Array.from({ length: 12 }, (_, i) => ({ id: `h${i}`, date: `2026-11-${String(i + 1).padStart(2, '0')}`, startedAt: i, dayType: (['push', 'pull', 'legs', 'core'] as const)[i % 4], completed: true, exercises: [] })) });
+  await user.click(screen.getByRole('button', { name: /\+5 min/i }));
+  expect(err.mock.calls.some((c) => String(c[0]).includes('same key'))).toBe(false);
+  err.mockRestore();
 });

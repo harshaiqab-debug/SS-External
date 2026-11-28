@@ -70,8 +70,8 @@ export function Home(p: HomeProps) {
           </header>
 
           <ol className="plan">
-            {workout.exercises.map((e) => (
-              <li key={e.ladderId} className="plan-row">
+            {workout.exercises.map((e, i) => (
+              <li key={`${e.ladderId}-${i}`} className="plan-row">
                 <div className="plan-thumb">
                   <Figure variationId={e.variationId} playing={false} decorative />
                 </div>

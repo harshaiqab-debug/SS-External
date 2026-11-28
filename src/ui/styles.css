@@ -628,7 +628,7 @@ input {
 
 .chip {
   margin-top: var(--space-3);
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 var(--space-4);
   border-radius: 999px;
   border: 2px solid var(--line);
@@ -949,7 +949,7 @@ input {
   border: 1px solid var(--surface-line);
 }
 .seg-control button {
-  min-height: 40px;
+  min-height: 48px;
   padding: 0 var(--space-4);
   border: 0;
   border-radius: 999px;
@@ -980,8 +980,8 @@ input {
   margin: var(--space-2) 0 var(--space-4);
 }
 .round-button {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   border: 1px solid var(--surface-line);
   background: var(--surface);

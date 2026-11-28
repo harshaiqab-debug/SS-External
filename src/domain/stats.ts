@@ -1,4 +1,5 @@
 import { logKcal, logSeconds } from './calories';
+import { LADDERS } from './library';
 import type { DayType, SessionLog } from './types';
 
 export type DayStatus = 'done' | 'missed' | 'upcoming';
@@ -109,6 +110,9 @@ export function gainsBetween(history: SessionLog[], from: string, to: string): L
   for (const l of logs)
     for (const e of l.exercises) {
       if (e.extra || e.setsDone <= 0) continue;
+      // history can outlive the library (imports, future changes): skip what no longer exists
+      const ladder = LADDERS[e.ladderId];
+      if (!ladder || e.stepIndex < 0 || e.stepIndex >= ladder.steps.length) continue;
       if (!firstStep.has(e.ladderId)) firstStep.set(e.ladderId, e.stepIndex);
       lastStep.set(e.ladderId, e.stepIndex);
     }

@@ -67,3 +67,9 @@ test('lists the workouts of the selected week', () => {
   const list = screen.getByRole('list', { name: /workouts/i });
   expect(within(list).getAllByRole('listitem')).toHaveLength(4);
 });
+
+test('history with unknown exercises does not crash the dashboard', () => {
+  const bad = [log('2026-11-24', 'push', 600, 44, [{ ladderId: 'gone', stepIndex: 0, setsDone: 2 }]), log('2026-11-27', 'push', 600, 44, [{ ladderId: 'gone', stepIndex: 5, setsDone: 2 }, { ladderId: 'squat', stepIndex: 99, setsDone: 2 }])];
+  renderDash(bad);
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/two workouts/i);
+});

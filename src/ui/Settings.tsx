@@ -24,10 +24,24 @@ export function Settings({ state, today, onChange, onBack }: SettingsProps) {
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [weightText, setWeightText] = useState(state.settings.weightKg ? String(state.settings.weightKg) : '');
 
-  const onWeight = (text: string) => {
-    setWeightText(text);
+  const [weightError, setWeightError] = useState(false);
+
+  /** Save when the field is left, so half-typed numbers are never stored. Empty = back to the default. */
+  const saveWeight = () => {
+    const text = weightText.trim();
+    if (text === '') {
+      setWeightError(false);
+      const { weightKg: _drop, ...rest } = state.settings;
+      onChange({ ...state, settings: rest });
+      return;
+    }
     const kg = Number(text.replace(',', '.'));
-    if (text.trim() !== '' && isValidWeight(kg)) onChange({ ...state, settings: { ...state.settings, weightKg: kg } });
+    if (!isValidWeight(kg)) {
+      setWeightError(true);
+      return;
+    }
+    setWeightError(false);
+    onChange({ ...state, settings: { ...state.settings, weightKg: kg } });
   };
 
   const doExport = () => {
@@ -97,8 +111,16 @@ export function Settings({ state, today, onChange, onBack }: SettingsProps) {
             step={0.5}
             placeholder={String(DEFAULT_WEIGHT_KG)}
             value={weightText}
-            onChange={(e) => onWeight(e.target.value)}
+            aria-invalid={weightError}
+            onChange={(e) => setWeightText(e.target.value)}
+            onBlur={saveWeight}
+            onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
           />
+          {weightError && (
+            <span role="alert" className="message error">
+              Enter a weight between 30 and 250 kg.
+            </span>
+          )}
           <span className="muted">Used only to estimate calories. Until you set it, {DEFAULT_WEIGHT_KG} kg is assumed.</span>
         </label>
       </section>

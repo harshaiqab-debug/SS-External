@@ -27,7 +27,7 @@ export type PlayerEvent =
   | { type: 'resume' }
   | { type: 'introDone' }
   /** only from 'done': append exercises (Extend) and carry on after a rest */
-  | { type: 'extend'; exercises: PlannedExercise[] };
+  | { type: 'extend'; exercises: PlannedExercise[]; intros?: string[] };
 
 export function startPlayer(w: Workout, showIntroFor: Set<string>): PlayerState {
   return { workout: w, phase: 'warmup', exerciseIndex: 0, round: 1, side: null, remaining: WARMUP_SECONDS, paused: false, showIntroFor, setsDone: w.exercises.map(() => 0) };
@@ -66,7 +66,7 @@ function endRest(s: PlayerState): PlayerState {
   return s.round < e.rounds ? startWork(s, s.round + 1) : enterExercise(s, s.exerciseIndex + 1);
 }
 
-function extend(s: PlayerState, added: PlannedExercise[]): PlayerState {
+function extend(s: PlayerState, added: PlannedExercise[], intros: string[] = []): PlayerState {
   if (s.phase !== 'done' || added.length === 0) return s;
   const old = s.workout.exercises;
   const exercises = [...old, ...added];
@@ -76,6 +76,7 @@ function extend(s: PlayerState, added: PlannedExercise[]): PlayerState {
     ...s,
     workout,
     setsDone: [...s.setsDone, ...added.map(() => 0)],
+    showIntroFor: new Set([...s.showIntroFor, ...intros]),
     // sit on the last finished set; the rest ends into the first added exercise
     phase: 'rest',
     exerciseIndex: old.length - 1,
@@ -87,7 +88,7 @@ function extend(s: PlayerState, added: PlannedExercise[]): PlayerState {
 }
 
 export function step(s: PlayerState, e: PlayerEvent): PlayerState {
-  if (e.type === 'extend') return extend(s, e.exercises);
+  if (e.type === 'extend') return extend(s, e.exercises, e.intros);
   if (s.phase === 'done') return s;
   switch (e.type) {
     case 'pause':

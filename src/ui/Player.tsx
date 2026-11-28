@@ -16,14 +16,20 @@ interface PlayerProps {
   voice: boolean;
   /** used to decide whether "5 more minutes" fits */
   progress: ProgressState;
+  /** how often each move's intro has been shown, to decide intros for moves added by Extend */
+  introsSeen: Record<string, number>;
+  /** called each time the last set ends (also after an extension): log it right away */
+  onRecord: (result: PlayerState) => void;
+  /** go to the Done screen */
   onFinish: (result: PlayerState) => void;
   onQuit: () => void;
 }
 
-export function Player({ workout, intros, voice, progress, onFinish, onQuit }: PlayerProps) {
+export function Player({ workout, intros, voice, progress, introsSeen, onRecord, onFinish, onQuit }: PlayerProps) {
   const [s, dispatch] = useReducer(step, undefined, () => startPlayer(workout, intros));
   const prev = useRef(s);
   const finished = useRef(false);
+  const recordedAt = useRef(-1);
   const offerExtend = s.phase === 'done' && !s.workout.extended && canExtend(s.workout, progress);
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -58,11 +64,29 @@ export function Player({ workout, intros, voice, progress, onFinish, onQuit }: P
     prev.current = s;
     if (cue.beep) beep(s.remaining !== null && s.remaining <= 3 && s.remaining > 0 ? 660 : 880);
     if (cue.say) speak(cue.say, voice);
+    if (s.phase === 'done' && recordedAt.current !== s.workout.exercises.length) {
+      recordedAt.current = s.workout.exercises.length;
+      onRecord(s);
+    }
     if (s.phase === 'done' && !finished.current && !offerExtend) {
       finished.current = true;
       onFinish(s);
     }
-  }, [s, voice, onFinish, offerExtend]);
+  }, [s, voice, onRecord, onFinish, offerExtend]);
+
+  const keepGoing = () => {
+    const added = extensionFor(s.workout, progress);
+    const newIntros = added
+      .filter((e) => !e.extra)
+      .map((e) => e.variationId)
+      .filter((id) => !s.showIntroFor.has(id) && (introsSeen[id] ?? 0) < 3);
+    dispatch({ type: 'extend', exercises: added, intros: newIntros });
+  };
+  const finishNow = () => {
+    if (finished.current) return;
+    finished.current = true;
+    onFinish(s);
+  };
 
   const ex = s.workout.exercises[s.exerciseIndex];
   const total = s.workout.exercises.length;
@@ -83,7 +107,7 @@ export function Player({ workout, intros, voice, progress, onFinish, onQuit }: P
         <ol className="progress" aria-label={`Exercise ${Math.min(s.exerciseIndex + 1, total)} of ${total}`}>
           {s.workout.exercises.map((e, i) => (
             <li
-              key={e.ladderId}
+              key={`${e.ladderId}-${i}`}
               className={
                 s.phase !== 'warmup' && i < s.exerciseIndex ? 'done' : s.phase !== 'warmup' && i === s.exerciseIndex ? 'current' : ''
               }
@@ -182,10 +206,10 @@ export function Player({ workout, intros, voice, progress, onFinish, onQuit }: P
             .
           </p>
           <div className="actions">
-            <button className="primary-button" onClick={() => dispatch({ type: 'extend', exercises: extensionFor(s.workout, progress) })}>
+            <button className="primary-button" onClick={keepGoing}>
               Keep going
             </button>
-            <button className="secondary-button" onClick={() => onFinish(s)}>
+            <button className="secondary-button" onClick={finishNow}>
               Finish
             </button>
           </div>

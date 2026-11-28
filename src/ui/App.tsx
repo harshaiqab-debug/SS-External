@@ -20,7 +20,15 @@ import './styles.css';
 
 type Screen =
   | { name: 'home' }
-  | { name: 'player'; workout: Workout; intros: Set<string>; startedAt: number }
+  | {
+      name: 'player';
+      workout: Workout;
+      intros: Set<string>;
+      startedAt: number;
+      /** snapshots from Start: the session is re-applied from these each time it is logged */
+      progressAtStart: ProgressState;
+      introsSeenAtStart: Record<string, number>;
+    }
   | { name: 'done'; result: PlayerState; logId: string; progressBefore: ProgressState; seconds: number; kcal: number }
   | { name: 'dashboard' }
   | { name: 'settings' };
@@ -109,19 +117,32 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
         (id) => id !== workout.warmupVariationId && (state.introsSeen[id] ?? 0) < 3,
       ),
     );
-    setScreen({ name: 'player', workout, intros, startedAt: now().getTime() });
+    session.current = null;
+    setScreen({
+      name: 'player',
+      workout,
+      intros,
+      startedAt: now().getTime(),
+      progressAtStart: state.progress,
+      introsSeenAtStart: state.introsSeen,
+    });
   };
 
+  /** The session being logged: one log per workout, updated if Extend adds more. */
+  const session = useRef<{ logId: string; result: PlayerState; seconds: number; kcal: number } | null>(null);
+
   /** Log the session the moment the last set ends, so it counts even if Save is never tapped. */
-  const finishWorkout = (result: PlayerState, intros: Set<string>, startedAt: number) => {
+  const recordSession = (result: PlayerState) => {
+    if (screen.name !== 'player') return;
+    const { startedAt, progressAtStart, introsSeenAtStart } = screen;
     const w = result.workout;
-    const progressBefore = state.progress;
     const seconds = Math.min(3600, Math.max(60, Math.round((now().getTime() - startedAt) / 1000)));
     const kcal = estimateKcal(seconds, state.settings.weightKg);
-    const introsSeen = { ...state.introsSeen };
-    intros.forEach((id) => (introsSeen[id] = (introsSeen[id] ?? 0) + 1));
+    const introsSeen = { ...introsSeenAtStart };
+    result.showIntroFor.forEach((id) => (introsSeen[id] = (introsSeen[id] ?? 0) + 1));
+    const logId = session.current?.logId ?? newId();
     const log: SessionLog = {
-      id: newId(),
+      id: logId,
       date: localDate(new Date(startedAt)),
       startedAt,
       dayType: w.dayType,
@@ -136,14 +157,21 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
         ...(e.extra ? { extra: true } : {}),
       })),
     };
+    const isUpdate = session.current !== null;
+    session.current = { logId, result, seconds, kcal };
     setState((s) => ({
       ...s,
-      progress: applyResults(progressBefore, w, result.setsDone, []),
+      progress: applyResults(progressAtStart, w, result.setsDone, []),
       introsSeen,
-      history: [...s.history, log],
+      history: isUpdate ? s.history.map((h) => (h.id === logId ? log : h)) : [...s.history, log],
     }));
+  };
+
+  const showDone = () => {
+    if (screen.name !== 'player' || !session.current) return;
+    const { logId, result, seconds, kcal } = session.current;
     setExtendToday(false);
-    setScreen({ name: 'done', result, logId: log.id, progressBefore, seconds, kcal });
+    setScreen({ name: 'done', result, logId, progressBefore: screen.progressAtStart, seconds, kcal });
   };
 
   /** Save re-applies the session with the optional feedback. */
@@ -171,8 +199,10 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           workout={screen.workout}
           intros={screen.intros}
           voice={state.settings.voice}
-          progress={state.progress}
-          onFinish={(result) => finishWorkout(result, screen.intros, screen.startedAt)}
+          progress={screen.progressAtStart}
+          introsSeen={screen.introsSeenAtStart}
+          onRecord={recordSession}
+          onFinish={showDone}
           onQuit={() => {
             stopWake();
             setScreen({ name: 'home' });
