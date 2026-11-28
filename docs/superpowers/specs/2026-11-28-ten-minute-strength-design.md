@@ -62,8 +62,29 @@ and simple; increase difficulty gradually.
 
 **User:** beginner, no injuries reported (assume none). Training **daily**.
 
-**Platform:** phone, used in the gym, often offline. Single user, data stays
-on the device.
+**Platform:** **iPhone** (Safari, installed to the home screen), used in the
+gym, often offline. Single user, data stays on the device.
+
+**Hosting:** **GitHub Pages** from the `harshaiqab-debug/SS-External` repo,
+deployed by a GitHub Actions workflow. Pages serves under a sub-path
+(`/SS-External/`), so the build's base path, manifest `start_url`/`scope`
+and service worker scope must match it. Pages on a private repo needs a paid
+GitHub plan; if the repo is private and Pages is unavailable, the owner must
+make it public (owner's decision at deploy time). "Done" = a working Pages
+URL the owner can open on their iPhone and add to the home screen.
+
+**Music:** plays from the separate music station, not the phone, so the app's
+beeps and spoken cues won't interrupt it.
+
+**iOS specifics the build must handle:**
+- Keep the screen awake during a session via the Screen Wake Lock API, with a
+  fallback (e.g. a muted looping inline video) where it isn't supported.
+- iOS has no install prompt: show a one-time "Share → Add to Home Screen"
+  guide when running in Safari but not standalone.
+- Audio/speech must be unlocked by the Start tap (iOS blocks audio until a
+  user gesture); spoken cues via `speechSynthesis`, with beeps as a fallback.
+- iOS may evict on-device storage, so **JSON export/import is required in
+  v1**, and the app should request persistent storage where available.
 
 ## Approaches considered
 
@@ -195,8 +216,7 @@ All on-device (IndexedDB or localStorage), no backend:
 - Per-exercise progression state
 - Session history (date, day type, exercises, sets done, feedback)
 
-Data loss on clearing browser data is acceptable for v1; an optional
-export/import JSON button is a nice-to-have.
+Export/import of all data as a JSON file is part of v1 (see iOS specifics).
 
 ## Decided by the owner
 
@@ -206,6 +226,7 @@ export/import JSON button is a nice-to-have.
 - Beginner; start light and simple, increase gradually.
 - Animations for each exercise; tracking of what was done.
 - PWA + own animated figures.
+- iPhone; hosted on GitHub Pages; music plays from a separate music station.
 
 ## Calls made by Claude (owner can override)
 
