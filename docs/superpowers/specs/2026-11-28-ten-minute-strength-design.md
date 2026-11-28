@@ -1,7 +1,7 @@
 # 10-Minute Strength — Design
 
 Date: 2026-11-28
-Status: Draft for approval
+Status: Approved by owner (2026-11-28)
 
 ## Intent and the why
 
