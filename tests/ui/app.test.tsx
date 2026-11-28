@@ -185,3 +185,15 @@ test('a crash shows a recovery screen instead of a blank page', async () => {
   expect(screen.getByRole('alert')).toHaveTextContent(/something went wrong/i);
   vi.restoreAllMocks();
 });
+
+test('body weight setting saves valid values only', async () => {
+  renderApp();
+  await user.click(screen.getByRole('button', { name: /settings/i }));
+  const input = screen.getByLabelText(/body weight/i);
+  await user.clear(input);
+  await user.type(input, '82');
+  expect(loadState(mem).settings.weightKg).toBe(82);
+  await user.clear(input);
+  await user.type(input, '5');
+  expect(loadState(mem).settings.weightKg).toBe(82);
+});

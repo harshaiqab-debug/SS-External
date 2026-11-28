@@ -1,3 +1,4 @@
+import { isValidWeight } from '../domain/calories';
 import { LADDERS } from '../domain/library';
 import type { AppState, DayType, ProgressState, SessionLog } from '../domain/types';
 
@@ -50,7 +51,12 @@ function validate(raw: unknown): Parsed {
       history: raw.history as SessionLog[],
       progress: sanitizeProgress(raw.progress),
       introsSeen: isObj(raw.introsSeen) ? (raw.introsSeen as AppState['introsSeen']) : d.introsSeen,
-      settings: isObj(raw.settings) ? { ...d.settings, ...(raw.settings as Partial<AppState['settings']>) } : d.settings,
+      settings: isObj(raw.settings)
+        ? {
+            voice: typeof raw.settings.voice === 'boolean' ? raw.settings.voice : d.settings.voice,
+            ...(isValidWeight(raw.settings.weightKg) ? { weightKg: raw.settings.weightKg } : {}),
+          }
+        : d.settings,
       installHintDismissed: typeof raw.installHintDismissed === 'boolean' ? raw.installHintDismissed : d.installHintDismissed,
       ...(typeof raw.gapEasedAfter === 'string' ? { gapEasedAfter: raw.gapEasedAfter } : {}),
     },

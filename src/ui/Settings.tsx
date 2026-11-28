@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent } from 'react';
+import { DEFAULT_WEIGHT_KG, isValidWeight } from '../domain/calories';
 import type { AppState } from '../domain/types';
 import { exportState, importState } from '../storage/store';
 
@@ -21,6 +22,13 @@ function readFile(file: File): Promise<string> {
 
 export function Settings({ state, today, onChange, onBack }: SettingsProps) {
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [weightText, setWeightText] = useState(state.settings.weightKg ? String(state.settings.weightKg) : '');
+
+  const onWeight = (text: string) => {
+    setWeightText(text);
+    const kg = Number(text.replace(',', '.'));
+    if (text.trim() !== '' && isValidWeight(kg)) onChange({ ...state, settings: { ...state.settings, weightKg: kg } });
+  };
 
   const doExport = () => {
     const blob = new Blob([exportState(state)], { type: 'application/json' });
@@ -75,6 +83,23 @@ export function Settings({ state, today, onChange, onBack }: SettingsProps) {
             <br />
             <span className="muted">Says the next exercise out loud. Beeps play either way.</span>
           </span>
+        </label>
+      </section>
+
+      <section className="setting">
+        <label className="field">
+          <strong>Body weight (kg)</strong>
+          <input
+            type="number"
+            inputMode="decimal"
+            min={30}
+            max={250}
+            step={0.5}
+            placeholder={String(DEFAULT_WEIGHT_KG)}
+            value={weightText}
+            onChange={(e) => onWeight(e.target.value)}
+          />
+          <span className="muted">Used only to estimate calories. Until you set it, {DEFAULT_WEIGHT_KG} kg is assumed.</span>
         </label>
       </section>
 

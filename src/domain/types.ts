@@ -38,6 +38,8 @@ export interface SessionExerciseLog {
   stepIndex: number;
   setsDone: number;
   feedback?: Feedback;
+  /** an extra round added by Extend: counts for time/kcal, not progression */
+  extra?: boolean;
 }
 
 export interface SessionLog {
@@ -48,6 +50,11 @@ export interface SessionLog {
   dayType: DayType;
   completed: boolean;
   exercises: SessionExerciseLog[];
+  /** wall-clock seconds from Start to the last set (absent on early logs) */
+  durationSeconds?: number;
+  /** calorie estimate fixed when the workout finished */
+  kcal?: number;
+  extended?: boolean;
 }
 
 export interface LadderProgress {
@@ -67,6 +74,8 @@ export interface PlannedExercise {
   perSide: boolean;
   rounds: number;
   restSeconds: number;
+  /** extra round added by Extend */
+  extra?: boolean;
 }
 
 export interface Workout {
@@ -74,10 +83,13 @@ export interface Workout {
   warmupVariationId: string;
   exercises: PlannedExercise[];
   estimatedSeconds: number;
+  extended?: boolean;
 }
 
 export interface Settings {
   voice: boolean;
+  /** body weight in kg, used only for calorie estimates */
+  weightKg?: number;
 }
 
 export interface AppState {

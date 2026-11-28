@@ -74,3 +74,10 @@ test('load sanitises stored progress the same way', () => {
   m.setItem(STORAGE_KEY, JSON.stringify({ version: 1, history: [], progress: { squat: { stepIndex: 99, cleanStreak: 0 } } }));
   expect(loadState(m).progress.squat.stepIndex).toBe(SQUAT_TOP);
 });
+
+test('import keeps a valid weightKg and drops an invalid one', () => {
+  const ok = importState(JSON.stringify({ version: 1, history: [], progress: {}, settings: { voice: true, weightKg: 82 } }));
+  expect(ok.ok && ok.state.settings.weightKg).toBe(82);
+  const bad = importState(JSON.stringify({ version: 1, history: [], progress: {}, settings: { voice: true, weightKg: 'lots' } }));
+  expect(bad.ok && bad.state.settings.weightKg).toBeUndefined();
+});
