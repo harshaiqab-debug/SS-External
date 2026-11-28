@@ -99,6 +99,25 @@ function longestRun(dates: string[]): number {
   return best;
 }
 
+/** Exercises whose level rose between the first and last workout in [from, to] (extra rounds ignored). */
+export function gainsBetween(history: SessionLog[], from: string, to: string): LadderGain[] {
+  const logs = logsBetween(history, from, to).sort((a, b) =>
+    a.date === b.date ? a.startedAt - b.startedAt : a.date < b.date ? -1 : 1,
+  );
+  const firstStep = new Map<string, number>();
+  const lastStep = new Map<string, number>();
+  for (const l of logs)
+    for (const e of l.exercises) {
+      if (e.extra || e.setsDone <= 0) continue;
+      if (!firstStep.has(e.ladderId)) firstStep.set(e.ladderId, e.stepIndex);
+      lastStep.set(e.ladderId, e.stepIndex);
+    }
+  return [...firstStep.keys()]
+    .map((ladderId) => ({ ladderId, fromStep: firstStep.get(ladderId)!, toStep: lastStep.get(ladderId)! }))
+    .filter((g) => g.toStep > g.fromStep)
+    .sort((a, b) => b.toStep - b.fromStep - (a.toStep - a.fromStep));
+}
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export function monthRange(year: number, month: number): { from: string; to: string; length: number } {
@@ -118,18 +137,7 @@ export function monthSummary(history: SessionLog[], year: number, month: number,
   const logs = logsBetween(history, from, to).sort((a, b) => (a.date === b.date ? a.startedAt - b.startedAt : a.date < b.date ? -1 : 1));
   const prev = month === 1 ? monthRange(year - 1, 12) : monthRange(year, month - 1);
 
-  const firstStep = new Map<string, number>();
-  const lastStep = new Map<string, number>();
-  for (const l of logs)
-    for (const e of l.exercises) {
-      if (e.extra || e.setsDone <= 0) continue;
-      if (!firstStep.has(e.ladderId)) firstStep.set(e.ladderId, e.stepIndex);
-      lastStep.set(e.ladderId, e.stepIndex);
-    }
-  const progress: LadderGain[] = [...firstStep.keys()]
-    .map((ladderId) => ({ ladderId, fromStep: firstStep.get(ladderId)!, toStep: lastStep.get(ladderId)! }))
-    .filter((g) => g.toStep > g.fromStep)
-    .sort((a, b) => b.toStep - b.fromStep - (a.toStep - a.fromStep));
+  const progress = gainsBetween(history, from, to);
 
   return {
     cells,

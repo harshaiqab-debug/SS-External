@@ -70,3 +70,11 @@ test('progress lists only gains, ignoring extra rounds', () => {
   ];
   expect(monthSummary(h, 2026, 11, '2026-11-28').progress).toEqual([{ ladderId: 'push-horizontal', fromStep: 0, toStep: 3 }]);
 });
+
+test('gainsBetween covers any date range', async () => {
+  const { gainsBetween } = await import('../../src/domain/stats');
+  const ex = (ladderId: string, stepIndex: number) => ({ ladderId, stepIndex, setsDone: 2 });
+  const h = [log('2026-11-23', 'legs', { exercises: [ex('squat', 1)] }), log('2026-11-27', 'legs', { exercises: [ex('squat', 2)] })];
+  expect(gainsBetween(h, '2026-11-23', '2026-11-29')).toEqual([{ ladderId: 'squat', fromStep: 1, toStep: 2 }]);
+  expect(gainsBetween(h, '2026-11-24', '2026-11-29')).toEqual([]);
+});

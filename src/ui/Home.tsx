@@ -12,7 +12,7 @@ interface HomeProps {
   showInstallHint: boolean;
   onDismissInstallHint: () => void;
   onStart: () => void;
-  onHistory: () => void;
+  onDashboard: () => void;
   onSettings: () => void;
 }
 
@@ -25,8 +25,8 @@ export function Home(p: HomeProps) {
     <div className="screen home">
       <div className="home-top">
         <nav className="home-links">
-          <button className="text-button" onClick={p.onHistory}>
-            History
+          <button className="text-button" onClick={p.onDashboard}>
+            Dashboard
           </button>
           <button className="text-button" onClick={p.onSettings}>
             Settings

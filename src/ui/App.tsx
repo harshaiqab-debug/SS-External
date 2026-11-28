@@ -12,7 +12,7 @@ import { isStandalone, shouldShowInstallHint } from '../platform/install';
 import { keepAwake } from '../platform/wakeLock';
 import { loadState, requestPersistence, saveState } from '../storage/store';
 import { Done } from './Done';
-import { History } from './History';
+import { Dashboard } from './Dashboard';
 import { Home } from './Home';
 import { Player } from './Player';
 import { Settings } from './Settings';
@@ -22,7 +22,7 @@ type Screen =
   | { name: 'home' }
   | { name: 'player'; workout: Workout; intros: Set<string>; startedAt: number }
   | { name: 'done'; result: PlayerState; logId: string; progressBefore: ProgressState; seconds: number; kcal: number }
-  | { name: 'history' }
+  | { name: 'dashboard' }
   | { name: 'settings' };
 
 interface AppProps {
@@ -189,8 +189,15 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           onSave={saveWorkout}
         />
       );
-    case 'history':
-      return <History history={state.history} onBack={() => setScreen({ name: 'home' })} />;
+    case 'dashboard':
+      return (
+        <Dashboard
+          history={state.history}
+          today={today}
+          weightKg={state.settings.weightKg}
+          onBack={() => setScreen({ name: 'home' })}
+        />
+      );
     case 'settings':
       return (
         <Settings
@@ -216,7 +223,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           })}
           onDismissInstallHint={() => setState((s) => ({ ...s, installHintDismissed: true }))}
           onStart={startWorkout}
-          onHistory={() => setScreen({ name: 'history' })}
+          onDashboard={() => setScreen({ name: 'dashboard' })}
           onSettings={() => setScreen({ name: 'settings' })}
         />
       );

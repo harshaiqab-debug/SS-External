@@ -121,10 +121,11 @@ test('import error keeps existing data', async () => {
   expect(loadState(mem).history).toHaveLength(1);
 });
 
-test('history lists completed sessions', async () => {
+test('dashboard lists completed sessions', async () => {
   renderApp(stateWithCompleted('2026-11-01', 'legs'));
-  await user.click(screen.getByRole('button', { name: /history/i }));
-  expect(screen.getByText(/leg day/i)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: /dashboard/i }));
+  await user.click(screen.getByRole('button', { name: /^month$/i }));
+  expect(screen.getByRole('list', { name: /workouts/i })).toHaveTextContent(/leg day/i);
 });
 
 test('intro explains the move; "How to do it" opens the steps during a set', async () => {
