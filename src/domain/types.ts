@@ -30,3 +30,22 @@ export interface DaySlots {
   dayType: DayType;
   slots: string[][];
 }
+
+export type Feedback = 'too_easy' | 'just_right' | 'too_hard';
+
+export interface SessionExerciseLog {
+  ladderId: string;
+  stepIndex: number;
+  setsDone: number;
+  feedback?: Feedback;
+}
+
+export interface SessionLog {
+  id: string;
+  /** local YYYY-MM-DD */
+  date: string;
+  startedAt: number;
+  dayType: DayType;
+  completed: boolean;
+  exercises: SessionExerciseLog[];
+}
