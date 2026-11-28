@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { generateWorkout } from '../domain/generator';
 import { estimateKcal } from '../domain/calories';
+import { encodeWorkoutFit, fitFileName } from '../domain/fit';
+import { shareOrDownload } from '../platform/share';
 import { canExtend, withExtension } from '../domain/extend';
 import { easeAfterGap, daysBetween, GAP_DAYS } from '../domain/progression';
 import { applyResults, movedUp } from '../domain/session';
@@ -174,6 +176,19 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
     setScreen({ name: 'done', result, logId, progressBefore: screen.progressAtStart, seconds, kcal });
   };
 
+  const exportLog = async (log: SessionLog): Promise<string> => {
+    try {
+      const r = await shareOrDownload(encodeWorkoutFit(log, { weightKg: state.settings.weightKg }), fitFileName(log));
+      return r === 'cancelled'
+        ? 'Export cancelled.'
+        : r === 'shared'
+          ? 'Garmin file ready. AirDrop it to your Mac, then upload it to Garmin.'
+          : 'Garmin file ready in your downloads. Upload it to Garmin Connect.';
+    } catch {
+      return 'Couldn’t create the Garmin file.';
+    }
+  };
+
   /** Save re-applies the session with the optional feedback. */
   const saveWorkout = (feedback: (Feedback | undefined)[]) => {
     if (screen.name !== 'done') return;
@@ -217,6 +232,10 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           kcal={screen.kcal}
           movedUpFor={(fb) => movedUp(screen.progressBefore, applyResults(screen.progressBefore, screen.result.workout, screen.result.setsDone, fb))}
           onSave={saveWorkout}
+          onExport={() => {
+            const log = state.history.find((h) => h.id === screen.logId);
+            return log ? exportLog(log) : Promise.resolve('Couldn’t find this workout.');
+          }}
         />
       );
     case 'dashboard':
@@ -226,6 +245,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           today={today}
           weightKg={state.settings.weightKg}
           onBack={() => setScreen({ name: 'home' })}
+          onExport={(log) => void exportLog(log)}
         />
       );
     case 'settings':

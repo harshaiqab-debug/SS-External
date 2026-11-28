@@ -21,6 +21,8 @@ interface DashboardProps {
   today: string;
   weightKg?: number;
   onBack: () => void;
+  /** export one workout as a Garmin .fit file */
+  onExport?: (log: SessionLog) => void;
 }
 
 type Tab = 'week' | 'month';
@@ -205,7 +207,7 @@ function diffText(cur: Totals, prev: Totals) {
   return { workouts: `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}`, minutes: `${m >= 0 ? '+' : '−'}${Math.abs(m)} min` };
 }
 
-export function Dashboard({ history, today, weightKg, onBack }: DashboardProps) {
+export function Dashboard({ history, today, weightKg, onBack, onExport }: DashboardProps) {
   const [tab, setTab] = useState<Tab>('week');
   const thisWeek = mondayOf(today);
   const [weekStart, setWeekStart] = useState(thisWeek);
@@ -377,6 +379,15 @@ export function Dashboard({ history, today, weightKg, onBack }: DashboardProps) 
                     })
                     .join(', ') || 'All exercises skipped'}
                 </p>
+                {onExport && (
+                  <button
+                    className="text-button export-link"
+                    aria-label={`Export ${DAY_LABEL[h.dayType]}, ${prettyDate(h.date)} to Garmin`}
+                    onClick={() => onExport(h)}
+                  >
+                    Export to Garmin
+                  </button>
+                )}
               </li>
             ))}
           </ul>

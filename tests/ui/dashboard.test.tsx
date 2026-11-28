@@ -73,3 +73,12 @@ test('history with unknown exercises does not crash the dashboard', () => {
   renderDash(bad);
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/two workouts/i);
 });
+
+test('each workout in the list can be exported', async () => {
+  const onExport = vi.fn();
+  render(<Dashboard history={history} today={TODAY} onBack={() => {}} onExport={onExport} />);
+  const buttons = screen.getAllByRole('button', { name: /export .* to garmin/i });
+  expect(buttons).toHaveLength(4);
+  await user.click(buttons[0]);
+  expect(onExport).toHaveBeenCalledWith(expect.objectContaining({ date: '2026-11-28', dayType: 'core' }));
+});

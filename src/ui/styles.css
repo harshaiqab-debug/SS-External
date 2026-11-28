@@ -1260,3 +1260,16 @@ input {
   text-transform: uppercase;
   color: var(--ink-soft);
 }
+
+.export-status {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.export-link {
+  margin: var(--space-1) 0 0 calc(-1 * var(--space-2));
+  min-height: 44px;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

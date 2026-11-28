@@ -334,3 +334,15 @@ test('extended plan renders without duplicate React keys', async () => {
   expect(err.mock.calls.some((c) => String(c[0]).includes('same key'))).toBe(false);
   err.mockRestore();
 });
+
+test('done screen exports the workout to Garmin as a .fit file', async () => {
+  const share = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal('navigator', { ...navigator, share, canShare: () => true });
+  renderApp();
+  await completeWorkout();
+  await user.click(screen.getByRole('button', { name: /export to garmin/i }));
+  expect(share).toHaveBeenCalled();
+  expect((share.mock.calls[0][0].files[0] as File).name).toBe('strength-2026-11-28-push.fit');
+  expect(await screen.findByRole('status')).toHaveTextContent(/garmin file ready/i);
+  vi.unstubAllGlobals();
+});

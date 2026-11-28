@@ -11,6 +11,8 @@ interface DoneProps {
   /** what moves up next time, given the current feedback taps */
   movedUpFor: (feedback: (Feedback | undefined)[]) => MovedUp[];
   onSave: (feedback: (Feedback | undefined)[]) => void;
+  /** export this workout as a Garmin .fit file; resolves to a short status line */
+  onExport: () => Promise<string>;
 }
 
 const OPTIONS: { value: Feedback; label: string }[] = [
@@ -19,12 +21,13 @@ const OPTIONS: { value: Feedback; label: string }[] = [
   { value: 'too_hard', label: 'Too hard' },
 ];
 
-export function Done({ result, seconds, kcal, movedUpFor, onSave }: DoneProps) {
+export function Done({ result, seconds, kcal, movedUpFor, onSave, onExport }: DoneProps) {
   const workout = result.workout;
   const [feedback, setFeedback] = useState<(Feedback | undefined)[]>(() => workout.exercises.map(() => undefined));
   const doneIdx = workout.exercises.map((_, i) => i).filter((i) => result.setsDone[i] > 0 && !workout.exercises[i].extra);
   const sets = result.setsDone.reduce((a, b) => a + b, 0);
   const ups = movedUpFor(feedback);
+  const [exportStatus, setExportStatus] = useState<string | null>(null);
 
   return (
     <div className="screen done">
@@ -93,6 +96,14 @@ export function Done({ result, seconds, kcal, movedUpFor, onSave }: DoneProps) {
       </div>
 
       <footer className="home-foot">
+        {exportStatus && (
+          <p role="status" className="export-status">
+            {exportStatus}
+          </p>
+        )}
+        <button className="secondary-button" onClick={() => void onExport().then(setExportStatus)}>
+          Export to Garmin
+        </button>
         <button className="primary-button" onClick={() => onSave(feedback)}>
           Save workout
         </button>
