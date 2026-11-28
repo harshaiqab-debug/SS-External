@@ -35,3 +35,13 @@ test('segments stay inside the viewBox for every key pose', () => {
 
 test('every variation and warm-up has ≥ 2 key poses', () =>
   Object.keys(VARIATIONS).forEach((id) => expect(POSES[id]?.keyPoses.length, id).toBeGreaterThanOrEqual(2)));
+
+const PARTS = new Set(['torso', 'upperArm', 'forearm', 'thigh', 'shin']);
+test('every animation highlights at least one valid body part and any arrow uses a real joint', () => {
+  const jointNames = Object.keys(joints(A));
+  for (const [id, anim] of Object.entries(POSES)) {
+    expect(anim.highlight.length, id).toBeGreaterThan(0);
+    anim.highlight.forEach((p) => expect(PARTS.has(p), `${id} ${p}`).toBe(true));
+    if (anim.arrow) expect(jointNames, id).toContain(anim.arrow);
+  }
+});

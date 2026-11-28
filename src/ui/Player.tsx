@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef } from 'react';
 import { Figure } from '../animation/Figure';
-import { VARIATIONS } from '../domain/library';
+import { HOWTO } from '../domain/howto';
 import { cueFor, startPlayer, step, type PlayerState } from '../domain/player';
 import type { Workout } from '../domain/types';
 import { beep, speak } from '../platform/audio';
@@ -17,6 +17,11 @@ interface PlayerProps {
 export function Player({ workout, intros, voice, onFinish, onQuit }: PlayerProps) {
   const [s, dispatch] = useReducer(step, undefined, () => startPlayer(workout, intros));
   const prev = useRef(s);
+  const scroller = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    scroller.current?.scrollTo?.({ top: 0 });
+  }, [s.phase, s.exerciseIndex, s.round]);
 
   useEffect(() => {
     const id = setInterval(() => dispatch({ type: 'tick' }), 1000);
@@ -45,7 +50,7 @@ export function Player({ workout, intros, voice, onFinish, onQuit }: PlayerProps
   );
 
   return (
-    <div className={`screen player phase-${s.phase}`}>
+    <div ref={scroller} className={`screen player phase-${s.phase}`}>
       <header className="player-top">
         <ol className="progress" aria-label={`Exercise ${Math.min(s.exerciseIndex + 1, total)} of ${total}`}>
           {workout.exercises.map((e, i) => (
@@ -87,11 +92,7 @@ export function Player({ workout, intros, voice, onFinish, onQuit }: PlayerProps
             New move. {ex.rounds} rounds of {targetText(ex)}
             {ex.tempo === 'slow' ? ', 3 seconds on the way down' : ''}.
           </p>
-          <ul className="cues">
-            {VARIATIONS[ex.variationId].cues.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
+          <HowToBody variationId={ex.variationId} />
           <div className="actions">
             <button className="primary-button" onClick={() => dispatch({ type: 'introDone' })}>
               Start exercise
@@ -122,6 +123,10 @@ export function Player({ workout, intros, voice, onFinish, onQuit }: PlayerProps
             {s.side ? `, ${s.side} side` : ''}
             {ex.tempo === 'slow' ? ', 3 seconds down' : ''}
           </p>
+          <details className="howto">
+            <summary>How to do it</summary>
+            <HowToBody variationId={ex.variationId} />
+          </details>
           <div className="actions">
             {ex.target.kind === 'reps' ? (
               <button className="primary-button" onClick={() => dispatch({ type: 'setDone' })}>
@@ -168,6 +173,26 @@ function RestNext({ s }: { s: PlayerState }) {
         {sameAgain ? `Round ${s.round + 1} of ${ex.rounds}` : 'Up next'}
         <br />
         <strong>{variationName(next.variationId)}</strong>, {targetText(next)}
+      </p>
+    </div>
+  );
+}
+
+function HowToBody({ variationId }: { variationId: string }) {
+  const h = HOWTO[variationId];
+  if (!h) return null;
+  return (
+    <div className="howto-body">
+      <p className="howto-muscles">
+        <strong>Works:</strong> {h.muscles}
+      </p>
+      <ol className="howto-steps">
+        {h.steps.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+      <p className="howto-mistake">
+        <strong>Avoid:</strong> {h.mistake}
       </p>
     </div>
   );

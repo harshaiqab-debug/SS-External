@@ -1,10 +1,90 @@
-.figure { display: flex; gap: 8px; width: 100%; aspect-ratio: 1 / 1; }
-.figure.figure-pair { aspect-ratio: 2 / 1; }
-.figure-svg { width: 100%; height: 100%; display: block; }
-.fig-limb { stroke: var(--figure, #1d2a33); stroke-width: 7; stroke-linecap: round; }
-.fig-far { stroke: var(--figure-far, #8a99a3); }
-.fig-head { fill: var(--figure, #1d2a33); }
-.fig-floor { stroke: var(--floor, #c9d1d6); stroke-width: 2; }
-.fig-prop rect { fill: var(--prop, #b9c3ca); }
-.fig-prop line { stroke: var(--prop, #b9c3ca); }
-.fig-dumbbell rect { fill: var(--accent, #e4572e); }
+.figure {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+}
+.figure.figure-pair {
+  aspect-ratio: 2 / 1;
+}
+.figure-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+/* Body: near side in ink, far side lighter so depth reads at a glance */
+.fig-near,
+.fig-body {
+  stroke: var(--figure, #1f2b30);
+  stroke-linecap: round;
+}
+.fig-far {
+  stroke: var(--figure-far, #93a2a8);
+  stroke-linecap: round;
+}
+.fig-head,
+.fig-near-hand {
+  fill: var(--figure, #1f2b30);
+}
+.fig-eye {
+  fill: var(--chalk, #edf0ee);
+}
+
+/* Working muscles */
+.fig-near-muscle,
+.fig-body-muscle {
+  stroke: var(--muscle, #e4572e);
+  stroke-linecap: round;
+}
+.fig-far-muscle {
+  stroke: var(--muscle-far, #f0a183);
+  stroke-linecap: round;
+}
+
+/* Movement arrow */
+.fig-arrow line {
+  stroke: var(--muscle, #e4572e);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.fig-arrow path {
+  fill: var(--muscle, #e4572e);
+}
+
+/* Room */
+.fig-carpet {
+  fill: var(--carpet, #dde3df);
+}
+.fig-floor {
+  stroke: var(--floor, #c5cec9);
+  stroke-width: 1.5;
+}
+.fig-shadow {
+  fill: var(--figure, #1f2b30);
+  opacity: 0.12;
+}
+
+/* Equipment */
+.fig-prop .pad {
+  fill: var(--pad, #3c4c53);
+}
+.fig-prop .pad-line {
+  stroke: var(--pad, #3c4c53);
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+.fig-prop .frame {
+  fill: var(--frame, #a7b3b8);
+}
+.fig-prop .frame-line {
+  stroke: var(--frame, #a7b3b8);
+  stroke-width: 4;
+}
+.fig-dumbbell .db-plate {
+  fill: var(--iron, #2b373c);
+}
+.fig-dumbbell .db-handle {
+  fill: var(--frame, #a7b3b8);
+}

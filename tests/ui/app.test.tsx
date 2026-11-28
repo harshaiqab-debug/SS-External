@@ -117,3 +117,16 @@ test('history lists completed sessions', async () => {
   await user.click(screen.getByRole('button', { name: /history/i }));
   expect(screen.getByText(/leg day/i)).toBeInTheDocument();
 });
+
+test('intro explains the move; "How to do it" opens the steps during a set', async () => {
+  renderApp();
+  await user.click(start());
+  await user.click(screen.getByRole('button', { name: /skip warm-up/i }));
+  expect(screen.getByText(/^works:/i)).toBeInTheDocument();
+  expect(screen.getByText(/^avoid:/i)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: /start exercise/i }));
+  const how = screen.getByText(/how to do it/i);
+  await user.click(how);
+  expect(how.closest('details')).toHaveAttribute('open');
+  expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(3);
+});

@@ -245,3 +245,14 @@ Export/import of all data as a JSON file is part of v1 (see iOS specifics).
 - Exact exercise list within the equipment constraint, cue wording, rep
   ranges, and rest durations, provided session length and beginner rules hold.
 - Visual design and styling.
+
+## Addendum (2026-11-28, owner request during build)
+
+1. **Clearer, more detailed figures.** Replace the thin stick figure with a solid
+   figure: thick tapered limbs, chest, head with a facing dot, hands and feet,
+   a floor shadow, and padded equipment. Highlight the working muscles in a
+   separate colour and draw a two-way arrow showing the direction of the main
+   movement. Must stay legible as a 64 px thumbnail.
+2. **How to do each exercise.** Every exercise gets 3–4 numbered steps, the
+   muscles it works, and one common mistake. Shown in full before a new move,
+   and available during any set behind a "How to do it" control.

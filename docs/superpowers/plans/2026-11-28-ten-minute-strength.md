@@ -332,6 +332,18 @@ test('import error keeps existing data', async () => { renderApp(stateWithComple
 
 ---
 
+### Task 9b: Clearer figures and how-to guidance (owner request, see spec addendum)
+
+**Files:** Create `src/domain/howto.ts`; Modify `src/animation/poses.ts`, `src/animation/Figure.tsx`, `src/animation/figure.css`, `src/ui/Player.tsx`, `src/ui/styles.css`; Test `tests/domain/howto.test.ts`, `tests/animation/rig.test.ts`, `tests/animation/Figure.test.tsx`, `tests/ui/app.test.tsx`
+
+**Interfaces:**
+- Produces: `HOWTO: Record<string, { muscles: string; steps: string[]; mistake: string }>` keyed by variation id; `ExerciseAnimation` gains `highlight: BodyPart[]` (`'torso' | 'upperArm' | 'forearm' | 'thigh' | 'shin'`) and `arrow?: JointName`.
+
+- [ ] **Step 1: Failing tests** — every variation has a HOWTO with 3–4 steps, non-empty muscles and mistake; every animation has ≥ 1 valid highlight part and any arrow names a real joint; Figure renders `[data-highlight]`, `[data-part="footR"]` and, where defined, `[data-arrow]`; in the player, opening "How to do it" shows the steps, and the intro shows "Works:".
+- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS; re-screenshot the gallery and iPhone screens.
+- [ ] **Step 5: Commit** `feat: clearer figures and how-to guidance`
+
+
 ### Task 10: PWA, deploy and smoke test
 
 **Files:** Modify `vite.config.ts` (VitePWA), Create `public/icons/*`, `.github/workflows/deploy.yml`, `playwright.config.ts`, `e2e/smoke.spec.ts`; Modify `index.html` (apple meta tags)

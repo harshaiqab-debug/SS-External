@@ -30,6 +30,12 @@
   --prop: #b7c2c6;
   --floor: #c5cec9;
   --accent: var(--plate-yellow);
+  --muscle: #e4572e;
+  --muscle-far: #f0a183;
+  --carpet: #dfe5e1;
+  --pad: #3c4c53;
+  --frame: #a7b3b8;
+  --iron: #2b373c;
 
   --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --font-body: 'Barlow', system-ui, sans-serif;
@@ -54,6 +60,11 @@
     --figure-far: #6b7f86;
     --prop: #3e5158;
     --floor: #34464c;
+    --carpet: #1c282c;
+    --pad: #56707a;
+    --frame: #4d6067;
+    --iron: #c9d3d6;
+    --muscle-far: #a8543a;
     color-scheme: dark;
   }
 }
@@ -68,6 +79,11 @@
   --figure-far: #6b7f86;
   --prop: #3e5158;
   --floor: #34464c;
+  --carpet: #1c282c;
+  --pad: #56707a;
+  --frame: #4d6067;
+  --iron: #c9d3d6;
+  --muscle-far: #a8543a;
   color-scheme: dark;
 }
 
@@ -294,7 +310,7 @@ input {
   flex-direction: column;
 }
 .stage .figure {
-  width: min(100%, 36dvh);
+  width: min(100%, 31dvh);
   margin: 0 auto;
 }
 .stage-title {
@@ -329,20 +345,74 @@ input {
 .rest .stage-title {
   margin-top: var(--space-6);
 }
-.cues {
-  margin: var(--space-4) 0 0;
-  padding-left: 1.2em;
-  font-size: 18px;
+.howto-body {
+  margin-top: var(--space-3);
+  font-size: 17px;
 }
-.cues li + li {
-  margin-top: var(--space-1);
+.howto-body p {
+  margin: 0;
+}
+.howto-muscles strong {
+  color: var(--muscle);
+}
+.howto-steps {
+  margin: var(--space-3) 0;
+  padding-left: 1.4em;
+}
+.howto-steps li + li {
+  margin-top: var(--space-2);
+}
+.howto-steps li::marker {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.howto-mistake {
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid var(--plate-red);
+  background: var(--surface);
+  border-radius: 6px;
+}
+.howto {
+  margin-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.howto summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.howto summary::-webkit-details-marker {
+  display: none;
+}
+.howto summary::after {
+  content: '+';
+  margin-left: auto;
+  font-family: var(--font-display);
+  font-size: 26px;
+  color: var(--ink-soft);
+}
+.howto[open] summary::after {
+  content: '–';
+}
+.howto[open] {
+  padding-bottom: var(--space-3);
 }
 .actions {
-  margin-top: auto;
-  padding-top: var(--space-5);
+  position: sticky;
+  bottom: calc(-1 * (env(safe-area-inset-bottom) + var(--space-4)));
+  margin: auto calc(-1 * var(--space-4)) calc(-1 * (env(safe-area-inset-bottom) + var(--space-4)));
+  padding: var(--space-3) var(--space-4) calc(env(safe-area-inset-bottom) + var(--space-4));
+  background: var(--chalk);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+.phase-rest .actions {
+  background: var(--rest-bg);
 }
 .up-next {
   display: flex;
