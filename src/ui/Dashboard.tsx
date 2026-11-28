@@ -161,7 +161,7 @@ function Rings() {
 function stepText(ladderId: string, step: number): string {
   const s = LADDERS[ladderId]?.steps[step];
   if (!s) return '';
-  return `${variationName(s.variationId)} ${s.target.kind === 'reps' ? s.target.reps : `${s.target.seconds} s`}`;
+  return `${variationName(s.variationId)} ${targetText({ target: s.target, perSide: false })}`;
 }
 
 function MovedUp({ gains, period }: { gains: LadderGain[]; period: string }) {
@@ -183,7 +183,7 @@ function MovedUp({ gains, period }: { gains: LadderGain[]; period: string }) {
                   </span>
                 </div>
                 <p className="dash-note">
-                  {stepText(g.ladderId, g.fromStep)} → {targetText({ target: to.target, perSide: false })}
+                  {stepText(g.ladderId, g.fromStep)} → {stepText(g.ladderId, g.toStep)}
                 </p>
                 <div className="ladder" aria-hidden="true">
                   {steps.map((_, i) => (
@@ -202,7 +202,7 @@ function MovedUp({ gains, period }: { gains: LadderGain[]; period: string }) {
 function diffText(cur: Totals, prev: Totals) {
   const d = cur.workouts - prev.workouts;
   const m = cur.minutes - prev.minutes;
-  return { workouts: `${d > 0 ? '+' : ''}${d}`, minutes: `${m >= 0 ? '+' : '−'}${Math.abs(m)} min` };
+  return { workouts: `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}`, minutes: `${m >= 0 ? '+' : '−'}${Math.abs(m)} min` };
 }
 
 export function Dashboard({ history, today, weightKg, onBack }: DashboardProps) {

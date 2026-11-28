@@ -47,7 +47,7 @@ export function Done({ result, seconds, kcal, movedUpFor, onSave }: DoneProps) {
         </div>
         <div className="stat">
           <span className="stat-num">{sets}</span>
-          <span className="stat-unit">sets</span>
+          <span className="stat-unit">{sets === 1 ? 'set' : 'sets'}</span>
         </div>
       </div>
 

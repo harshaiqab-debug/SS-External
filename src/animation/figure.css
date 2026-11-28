@@ -29,13 +29,13 @@
   fill: var(--figure, #1f2b30);
 }
 .fig-eye {
-  fill: var(--chalk, #edf0ee);
+  fill: var(--pineapple, #f6d125);
 }
 
 /* Working muscles */
 .fig-near-muscle,
 .fig-body-muscle {
-  stroke: var(--muscle, #e4572e);
+  stroke: var(--muscle, #f6d125);
   stroke-linecap: round;
 }
 .fig-far-muscle {
@@ -45,12 +45,12 @@
 
 /* Movement arrow */
 .fig-arrow line {
-  stroke: var(--muscle, #e4572e);
+  stroke: var(--arrow, #1f2b4d);
   stroke-width: 2.5;
   stroke-linecap: round;
 }
 .fig-arrow path {
-  fill: var(--muscle, #e4572e);
+  fill: var(--arrow, #1f2b4d);
 }
 
 /* Room */

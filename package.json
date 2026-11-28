@@ -11,8 +11,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@fontsource/barlow": "^5.1.0",
-    "@fontsource/barlow-condensed": "^5.1.0",
+    "@fontsource-variable/manrope": "^5.1.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

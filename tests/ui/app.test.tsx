@@ -242,7 +242,7 @@ test('done screen shows minutes, calories and sets', async () => {
   await skipToEnd();
   expect(screen.getByText('12')).toBeInTheDocument();
   expect(screen.getByText(/≈ 53/)).toBeInTheDocument();
-  expect(screen.getByText(/^sets$/i)).toBeInTheDocument();
+  expect(screen.getByText(/^sets?$/i)).toBeInTheDocument();
 });
 
 test('moved up shows the next level', async () => {
