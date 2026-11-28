@@ -26,3 +26,11 @@ test('falls back to a download without file sharing', async () => {
   expect(await shareOrDownload(bytes, 'a.fit')).toBe('downloaded');
   expect(click).toHaveBeenCalled();
 });
+
+test('a share failure other than cancel is reported, not turned into a download', async () => {
+  const err = Object.assign(new Error('busy'), { name: 'InvalidStateError' });
+  vi.stubGlobal('navigator', { ...navigator, share: vi.fn().mockRejectedValue(err), canShare: () => true });
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  expect(await shareOrDownload(bytes, 'a.fit')).toBe('failed');
+  expect(click).not.toHaveBeenCalled();
+});

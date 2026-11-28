@@ -13,21 +13,25 @@ const SECONDS_PER_REP = { normal: 3, slow: 5 } as const;
 const REST_SECONDS = 40;
 const WARMUP_SECONDS = 60;
 
-/** Variation → FIT exercise_category. */
-export const GARMIN_CATEGORY: Record<string, number> = {
-  'incline-push-up': 22, 'push-up': 22, 'decline-push-up': 22, // push_up
-  'db-bench-press': 0, 'db-incline-press': 0, // bench_press
-  'db-shoulder-press': 24, // shoulder_press
-  'bench-dip': 30, // triceps_extension
-  'chest-supported-row': 23, 'one-arm-row': 23, // row
-  'incline-reverse-fly': 9, // flye
-  'db-curl': 7, 'hammer-curl': 7, // curl
-  'bodyweight-squat': 28, 'goblet-squat': 28, // squat
-  'split-squat': 17, 'rfe-split-squat': 17, 'step-up': 17, // lunge
-  'glute-bridge': 10, 'single-leg-glute-bridge': 10, // hip_raise
-  'db-rdl': 8, // deadlift
-  plank: 19, 'side-plank': 19, // plank
-  'dead-bug': 5, 'bird-dog': 5, 'russian-twist': 5, // core
+/**
+ * Variation → [FIT exercise_category, exercise name within that category].
+ * A missing name means Garmin has no exact match, so only the category is sent.
+ */
+export const GARMIN_EXERCISE: Record<string, [category: number, name?: number]> = {
+  'incline-push-up': [22, 27], 'push-up': [22, 77], 'decline-push-up': [22, 13], // push_up
+  'db-bench-press': [0, 6], 'db-incline-press': [0, 9], // bench_press: dumbbell / incline dumbbell
+  'db-shoulder-press': [24, 17], // shoulder_press: seated dumbbell
+  'bench-dip': [30, 0], // triceps_extension: bench dip
+  'chest-supported-row': [23, 40], 'one-arm-row': [23, 13], // row
+  'incline-reverse-fly': [9, 11], // flye: incline reverse flye
+  'db-curl': [7, 46], 'hammer-curl': [7, 16], // curl
+  'bodyweight-squat': [28, 100], 'goblet-squat': [28, 37], // squat: air squat / goblet
+  'split-squat': [17], 'rfe-split-squat': [17, 5], 'step-up': [17], // lunge
+  'glute-bridge': [10, 11], 'single-leg-glute-bridge': [10, 30], // hip_raise
+  'db-rdl': [8, 23], // deadlift: romanian
+  plank: [19, 43], 'side-plank': [19, 66], // plank
+  'dead-bug': [11, 1], 'bird-dog': [11, 19], // hip_stability: dead bug / quadruped with leg lift
+  'russian-twist': [5, 46], // core
 };
 
 // Base types (FIT protocol)
@@ -45,7 +49,7 @@ interface MesgDef {
 const DEFS = {
   fileId: { local: 0, global: 0, fields: [[0, ENUM], [1, UINT16], [2, UINT16], [3, UINT32Z], [4, UINT32]] },
   event: { local: 1, global: 21, fields: [[253, UINT32], [0, ENUM], [1, ENUM]] },
-  set: { local: 2, global: 225, fields: [[254, UINT32], [0, UINT32], [3, UINT16], [4, UINT16], [5, UINT8], [6, UINT32], [7, UINT16], [10, UINT16]] },
+  set: { local: 2, global: 225, fields: [[254, UINT32], [0, UINT32], [3, UINT16], [4, UINT16], [5, UINT8], [6, UINT32], [7, UINT16], [8, UINT16], [10, UINT16]] },
   lap: { local: 3, global: 19, fields: [[253, UINT32], [0, ENUM], [1, ENUM], [2, UINT32], [7, UINT32], [8, UINT32], [11, UINT16], [25, ENUM]] },
   session: { local: 4, global: 18, fields: [[253, UINT32], [0, ENUM], [1, ENUM], [2, UINT32], [5, ENUM], [6, ENUM], [7, UINT32], [8, UINT32], [11, UINT16], [25, UINT16], [26, UINT16]] },
   activity: { local: 5, global: 34, fields: [[253, UINT32], [0, UINT32], [1, UINT16], [2, ENUM], [3, ENUM], [4, ENUM], [5, UINT32]] },
@@ -91,6 +95,7 @@ interface Segment {
   est: number;
   reps?: number;
   category?: number;
+  name?: number;
   weightKg?: number;
 }
 
@@ -109,7 +114,8 @@ function segments(log: SessionLog): Segment[] {
         kind: 'active',
         est: work,
         reps: step.target.kind === 'reps' ? step.target.reps * sides : undefined,
-        category: GARMIN_CATEGORY[v.id],
+        category: GARMIN_EXERCISE[v.id]?.[0],
+        name: GARMIN_EXERCISE[v.id]?.[1],
         weightKg: v.equipment.includes('dumbbells') ? DUMBBELL_KG : undefined,
       });
     }
@@ -123,7 +129,13 @@ export function encodeWorkoutFit(log: SessionLog, opts: { weightKg?: number } = 
   const start = log.startedAt;
   const end = start + totalS * 1000;
   const segs = segments(log);
-  const scale = (totalS * 1000) / segs.reduce((s, x) => s + x.est, 0);
+  // Spread the real duration over the sets. If there's more time than estimated,
+  // sets stretch at most 1.5× and the rest goes into rests and the warm-up gap.
+  const activeEst = segs.filter((x) => x.kind === 'active').reduce((s, x) => s + x.est, 0);
+  const otherEst = segs.filter((x) => x.kind !== 'active').reduce((s, x) => s + x.est, 0);
+  const fit = (totalS * 1000) / (activeEst + otherEst);
+  const activeScale = fit <= 1 ? fit : Math.min(fit, 1.5);
+  const otherScale = fit <= 1 ? fit : (totalS * 1000 - activeEst * activeScale) / otherEst;
 
   const w = new Writer();
   w.mesg(DEFS.fileId, { 0: 4, 1: 255, 2: 0, 3: 1, 4: fitTime(start) });
@@ -132,7 +144,7 @@ export function encodeWorkoutFit(log: SessionLog, opts: { weightKg?: number } = 
   let t = start;
   let index = 0;
   for (const seg of segs) {
-    const ms = Math.round(seg.est * scale);
+    const ms = Math.round(seg.est * (seg.kind === 'active' ? activeScale : otherScale));
     if (seg.kind !== 'gap')
       w.mesg(DEFS.set, {
         254: fitTime(t + ms),
@@ -142,6 +154,7 @@ export function encodeWorkoutFit(log: SessionLog, opts: { weightKg?: number } = 
         5: seg.kind === 'active' ? 1 : 0,
         6: fitTime(t),
         7: seg.category,
+        8: seg.name,
         10: index++,
       });
     t += ms;

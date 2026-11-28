@@ -22,7 +22,7 @@ interface DashboardProps {
   weightKg?: number;
   onBack: () => void;
   /** export one workout as a Garmin .fit file */
-  onExport?: (log: SessionLog) => void;
+  onExport?: (log: SessionLog) => Promise<string>;
 }
 
 type Tab = 'week' | 'month';
@@ -209,6 +209,15 @@ function diffText(cur: Totals, prev: Totals) {
 
 export function Dashboard({ history, today, weightKg, onBack, onExport }: DashboardProps) {
   const [tab, setTab] = useState<Tab>('week');
+  const [exportStatus, setExportStatus] = useState<Record<string, string>>({});
+  const [exporting, setExporting] = useState<string | null>(null);
+  const exportOne = (h: SessionLog) => {
+    if (!onExport || exporting) return;
+    setExporting(h.id);
+    void onExport(h)
+      .then((msg) => setExportStatus((s) => ({ ...s, [h.id]: msg })))
+      .finally(() => setExporting(null));
+  };
   const thisWeek = mondayOf(today);
   const [weekStart, setWeekStart] = useState(thisWeek);
   const [ym, setYm] = useState<[number, number]>([Number(today.slice(0, 4)), Number(today.slice(5, 7))]);
@@ -383,10 +392,16 @@ export function Dashboard({ history, today, weightKg, onBack, onExport }: Dashbo
                   <button
                     className="text-button export-link"
                     aria-label={`Export ${DAY_LABEL[h.dayType]}, ${prettyDate(h.date)} to Garmin`}
-                    onClick={() => onExport(h)}
+                    onClick={() => exportOne(h)}
+                    disabled={exporting !== null}
                   >
                     Export to Garmin
                   </button>
+                )}
+                {exportStatus[h.id] && (
+                  <p role="status" className="export-status">
+                    {exportStatus[h.id]}
+                  </p>
                 )}
               </li>
             ))}

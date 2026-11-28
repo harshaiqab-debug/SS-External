@@ -346,3 +346,19 @@ test('done screen exports the workout to Garmin as a .fit file', async () => {
   expect(await screen.findByRole('status')).toHaveTextContent(/garmin file ready/i);
   vi.unstubAllGlobals();
 });
+
+test('export button is disabled while the share sheet is open', async () => {
+  let resolve!: () => void;
+  const share = vi.fn(() => new Promise<void>((r) => (resolve = r)));
+  vi.stubGlobal('navigator', { ...navigator, share, canShare: () => true });
+  renderApp();
+  await completeWorkout();
+  const btn = screen.getByRole('button', { name: /export to garmin/i });
+  await user.click(btn);
+  expect(btn).toBeDisabled();
+  await user.click(btn);
+  expect(share).toHaveBeenCalledTimes(1);
+  await act(async () => resolve());
+  expect(btn).toBeEnabled();
+  vi.unstubAllGlobals();
+});

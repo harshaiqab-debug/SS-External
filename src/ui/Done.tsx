@@ -28,6 +28,14 @@ export function Done({ result, seconds, kcal, movedUpFor, onSave, onExport }: Do
   const sets = result.setsDone.reduce((a, b) => a + b, 0);
   const ups = movedUpFor(feedback);
   const [exportStatus, setExportStatus] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const doExport = () => {
+    if (exporting) return;
+    setExporting(true);
+    void onExport()
+      .then(setExportStatus)
+      .finally(() => setExporting(false));
+  };
 
   return (
     <div className="screen done">
@@ -101,7 +109,7 @@ export function Done({ result, seconds, kcal, movedUpFor, onSave, onExport }: Do
             {exportStatus}
           </p>
         )}
-        <button className="secondary-button" onClick={() => void onExport().then(setExportStatus)}>
+        <button className="secondary-button" onClick={doExport} disabled={exporting}>
           Export to Garmin
         </button>
         <button className="primary-button" onClick={() => onSave(feedback)}>

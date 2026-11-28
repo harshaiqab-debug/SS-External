@@ -1,4 +1,4 @@
-export type ShareResult = 'shared' | 'downloaded' | 'cancelled';
+export type ShareResult = 'shared' | 'downloaded' | 'cancelled' | 'failed';
 
 /**
  * iPhone home-screen apps can't reliably download files, so use the Share sheet
@@ -12,8 +12,8 @@ export async function shareOrDownload(bytes: Uint8Array, fileName: string, type 
       await nav.share({ files: [file], title: fileName });
       return 'shared';
     } catch (e) {
-      if ((e as Error)?.name === 'AbortError') return 'cancelled';
-      // fall through to a download if sharing failed for another reason
+      // a download here would happen outside the tap and is often ignored on iPhone
+      return (e as Error)?.name === 'AbortError' ? 'cancelled' : 'failed';
     }
   }
   const url = URL.createObjectURL(file);

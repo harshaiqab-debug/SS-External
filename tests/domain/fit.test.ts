@@ -90,3 +90,24 @@ test('unknown ladder is skipped', () => {
 });
 
 test('file name', () => expect(fitFileName(base)).toBe('strength-2026-11-28-push.fit'));
+
+test('sets carry the exact Garmin exercise name', () => {
+  const m = decode(encodeWorkoutFit({ ...base, exercises: [{ ladderId: 'push-horizontal', stepIndex: 3, setsDone: 1 }, { ladderId: 'dead-bug', stepIndex: 0, setsDone: 1 }] }));
+  const a = active(m);
+  expect(a[0].categorySubtype?.[0]).toBe(77); // push_up_exercise_name.push_up
+  expect(a[1].category?.[0]).toBe('hipStability');
+  expect(a[1].categorySubtype?.[0]).toBe(1); // dead_bug
+});
+
+test('a long workout does not stretch a set beyond 1.5× its estimate', () => {
+  const m = decode(encodeWorkoutFit({ ...base, durationSeconds: 3600, exercises: [{ ladderId: 'push-horizontal', stepIndex: 3, setsDone: 1 }] }));
+  const set = active(m)[0];
+  expect(set.duration).toBeLessThanOrEqual(6 * 3 * 1.5);
+  expect(m.sessionMesgs[0].totalElapsedTime).toBe(3600);
+});
+
+test('a very short workout scales everything down to fit', () => {
+  const m = decode(encodeWorkoutFit({ ...base, durationSeconds: 60 }));
+  const total = (m.setMesgs ?? []).reduce((s: number, x: any) => s + x.duration, 0);
+  expect(total).toBeLessThanOrEqual(60.01);
+});

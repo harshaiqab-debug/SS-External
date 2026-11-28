@@ -181,7 +181,9 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
       const r = await shareOrDownload(encodeWorkoutFit(log, { weightKg: state.settings.weightKg }), fitFileName(log));
       return r === 'cancelled'
         ? 'Export cancelled.'
-        : r === 'shared'
+        : r === 'failed'
+          ? 'Couldn’t open the Share sheet. Try again.'
+          : r === 'shared'
           ? 'Garmin file ready. AirDrop it to your Mac, then upload it to Garmin.'
           : 'Garmin file ready in your downloads. Upload it to Garmin Connect.';
     } catch {
@@ -245,7 +247,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           today={today}
           weightKg={state.settings.weightKg}
           onBack={() => setScreen({ name: 'home' })}
-          onExport={(log) => void exportLog(log)}
+          onExport={exportLog}
         />
       );
     case 'settings':
