@@ -1,0 +1,129 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Manrope;src:url(node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2) format('woff2');font-weight:200 800}
+:root{
+  --denim:#5E7FC6; --denim-deep:#4A68B0; --denim-night:#1F2B4D;
+  --card:rgba(255,255,255,.20); --card-line:rgba(255,255,255,.28);
+  --carob:#33241B; --carob-soft:#4C4A66; --carob-mid:#5A3E2B;
+  --pine:#F6D125; --pine-ink:#33241B;
+  --push:#F6D125; --pull:#FFFFFF; --legs:#5A3E2B; --core:#1F2B4D;
+}
+*{box-sizing:border-box} body{margin:0;font-family:Manrope,system-ui,sans-serif;color:var(--carob);
+  background:radial-gradient(120% 80% at 30% 0%,#7395DA 0%,var(--denim) 45%,var(--denim-deep) 100%);min-height:100vh}
+.wrap{padding:22px 16px 28px}
+.top{display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.16em;font-size:12px}
+.brand svg{width:20px;height:20px}
+.seg{display:flex;background:rgba(255,255,255,.18);border:1px solid var(--card-line);border-radius:999px;padding:3px}
+.seg b{font-size:13px;padding:7px 14px;border-radius:999px;font-weight:700}
+.seg b.on{background:var(--carob);color:#fff}
+h1{font-size:40px;line-height:1.02;letter-spacing:-.035em;font-weight:800;margin:18px 0 4px}
+h1 span{display:block;color:var(--carob-soft)}
+.range{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;margin:10px 0 16px}
+.range i{font-style:normal;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.2);border:1px solid var(--card-line)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--card);border:1px solid var(--card-line);border-radius:22px;padding:14px;position:relative;overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.wide{grid-column:span 2}
+.lab{font-size:10px;font-weight:700;letter-spacing:.18em;color:var(--carob-soft)}
+.big{font-size:52px;font-weight:800;letter-spacing:-.05em;line-height:1;margin-top:6px}
+.big small{font-size:16px;font-weight:700;letter-spacing:0;margin-left:2px}
+.note{font-size:12px;font-weight:600;color:var(--carob-soft);margin-top:6px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
+.d{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--carob-soft)}
+.d .p{width:100%;height:46px;border-radius:12px;border:1.5px dashed rgba(51,36,27,.25)}
+.d .p.done{border:none}
+.p.push{background:var(--push)} .p.pull{background:#fff} .p.legs{background:var(--carob-mid)} .p.core{background:var(--denim-night)}
+.p.miss{border:1.5px solid rgba(51,36,27,.45);background:repeating-linear-gradient(135deg,transparent 0 5px,rgba(51,36,27,.12) 5px 7px)}
+.d.today .p{outline:2.5px solid var(--carob);outline-offset:2px}
+.legend{display:flex;gap:12px;margin-top:12px;font-size:11px;font-weight:600;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:5px}.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.dark{background:var(--denim-night);color:#fff;border-color:rgba(255,255,255,.1)}
+.dark .lab,.dark .note{color:#AFC0E6}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--pine);color:var(--pine-ink);font-weight:800;font-size:12px;border-radius:999px;padding:6px 10px;margin-top:10px}
+.prog{display:grid;gap:12px;margin-top:10px}
+.row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:13px;font-weight:700}
+.row .from{color:var(--carob-soft);font-weight:600;font-size:12px;grid-column:1/-1}
+.ladder{grid-column:1/-1;display:flex;gap:3px}
+.ladder b{flex:1;height:7px;border-radius:3px;background:rgba(51,36,27,.18)}
+.ladder b.was{background:var(--carob-mid)} .ladder b.now{background:var(--pine)}
+.cta{margin-top:16px;display:flex;align-items:center;justify-content:center;height:60px;border-radius:18px;background:var(--pine);font-weight:800;font-size:19px}
+</style></head><body><div class="wrap">
+<div class="top">
+  <div class="brand"><svg viewBox="0 0 24 24"><g fill="#F6D125"><rect x="2" y="8" width="3" height="8" rx="1.5"/><rect x="6" y="5" width="3" height="14" rx="1.5"/><rect x="10" y="10.5" width="4" height="3" rx="1.5"/><rect x="15" y="5" width="3" height="14" rx="1.5"/><rect x="19" y="8" width="3" height="8" rx="1.5"/></g></svg>10-MIN STRENGTH</div>
+  <div class="seg"><b class="on">Week</b><b>Month</b></div>
+</div>
+<h1>Five workouts.<span>Fifty-two minutes.</span></h1>
+<div class="range"><i>‹</i>24 – 30 November<i>›</i></div>
+
+<div class="grid">
+  <div class="card wide">
+    <div class="lab">THIS WEEK</div>
+    <div class="days">
+      <div class="d"><div class="p done push"></div>M</div>
+      <div class="d"><div class="p done pull"></div>T</div>
+      <div class="d"><div class="p miss"></div>W</div>
+      <div class="d"><div class="p done legs"></div>T</div>
+      <div class="d"><div class="p done core"></div>F</div>
+      <div class="d today"><div class="p done push"></div>S</div>
+      <div class="d"><div class="p"></div>S</div>
+    </div>
+    <div class="legend"><span><i style="background:var(--push)"></i>Push</span><span><i style="background:#fff"></i>Pull</span><span><i style="background:var(--carob-mid)"></i>Legs</span><span><i style="background:var(--denim-night)"></i>Core</span><span><i class="p miss" style="width:10px;height:10px"></i>Missed</span></div>
+  </div>
+
+  <div class="card">
+    <div class="lab">CALORIES</div>
+    <div class="big">240<small>kcal</small></div>
+    <svg viewBox="0 0 120 70" style="width:100%;margin-top:4px">
+      <path d="M12 62 A48 48 0 0 1 108 62" fill="none" stroke="rgba(51,36,27,.18)" stroke-width="9" stroke-linecap="round"/>
+      <path d="M12 62 A48 48 0 0 1 98 33" fill="none" stroke="#F6D125" stroke-width="9" stroke-linecap="round"/>
+      <g stroke="#33241B" stroke-width="1.5" opacity=".5"><line x1="60" y1="20" x2="60" y2="26"/><line x1="26" y1="34" x2="30" y2="38"/><line x1="94" y1="34" x2="90" y2="38"/></g>
+      <circle cx="60" cy="62" r="4" fill="#33241B"/>
+    </svg>
+    <div class="note">≈ estimate · 80% of last week's best</div>
+  </div>
+
+  <div class="card dark">
+    <div class="lab">STREAK</div>
+    <div class="big" style="color:#fff">6<small>days</small></div>
+    <svg viewBox="0 0 120 80" style="width:100%;position:absolute;right:-28px;bottom:-22px;opacity:.95">
+      <g fill="none" stroke="#F6D125"><circle cx="70" cy="50" r="10" stroke-width="4"/><circle cx="70" cy="50" r="20" stroke-width="2" opacity=".6"/><circle cx="70" cy="50" r="30" stroke-width="1.5" opacity=".35"/><circle cx="70" cy="50" r="40" stroke-width="1" opacity=".2"/></g>
+      <circle cx="70" cy="50" r="4" fill="#F6D125"/>
+    </svg>
+    <div class="note" style="margin-top:34px">Best this month</div>
+  </div>
+
+  <div class="card">
+    <div class="lab">MINUTES</div>
+    <div class="big">52<small>min</small></div>
+    <svg viewBox="0 0 140 46" style="width:100%;margin-top:8px">
+      <g fill="rgba(51,36,27,.55)">
+        <rect x="2" y="12" width="14" height="34" rx="4"/><rect x="22" y="14" width="14" height="32" rx="4"/>
+        <rect x="42" y="44" width="14" height="2" rx="1"/><rect x="62" y="6" width="14" height="40" rx="4"/>
+        <rect x="82" y="13" width="14" height="33" rx="4"/></g>
+      <rect x="102" y="0" width="14" height="46" rx="4" fill="#F6D125"/>
+      <rect x="122" y="44" width="14" height="2" rx="1" fill="rgba(51,36,27,.25)"/>
+    </svg>
+    <div class="note">Today: 15 min (extended)</div>
+  </div>
+
+  <div class="card">
+    <div class="lab">VS LAST WEEK</div>
+    <div class="big">+1<small>workout</small></div>
+    <div class="pill">● +11 min</div>
+    <div class="note">Last week: 4 workouts, 41 min</div>
+  </div>
+
+  <div class="card wide">
+    <div class="lab">MOVED UP THIS WEEK</div>
+    <div class="prog">
+      <div class="row">Push-up<span>step 5 of 10</span><span class="from">Incline push-up 12 → Push-up 6</span>
+        <div class="ladder"><b class="was"></b><b class="was"></b><b class="was"></b><b class="now"></b><b class="now"></b><b></b><b></b><b></b><b></b><b></b></div></div>
+      <div class="row">Goblet squat<span>step 4 of 12</span><span class="from">Bodyweight squat 12 → Goblet squat 8</span>
+        <div class="ladder"><b class="was"></b><b class="was"></b><b class="was"></b><b class="now"></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div></div>
+    </div>
+  </div>
+</div>
+<div class="cta">Start today's workout</div>
+</div></body></html>

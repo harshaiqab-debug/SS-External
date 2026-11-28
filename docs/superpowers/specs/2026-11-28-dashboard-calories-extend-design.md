@@ -33,6 +33,24 @@ that export will use.
    - **End of workout**: after the last set, if the session wasn't already
      extended, ask "Got 5 more minutes?" with **Keep going** / **Finish**.
 
+6. **New colour theme across the whole app**, owner-specified as a 60/30/10
+   split, matched to the owner's sample dashboard (frosted cards on blue):
+   - **60% cornflower denim**: background gradient `#7395DA → #5E7FC6 → #4A68B0`,
+     frosted cards `rgba(255,255,255,.20)` with a `rgba(255,255,255,.28)`
+     border, and deep denim `#1F2B4D` for one emphasis card.
+   - **30% carob brown**: text and numbers `#33241B`, secondary text `#4C4A66`,
+     bars and figure `#5A3E2B`.
+   - **10% pineapple flash** `#F6D125`: primary buttons, today/current
+     markers, gauges, rings, levels moved up, and working-muscle highlights.
+   - Typeface: **Manrope** (heavy, rounded grotesk like the sample) replaces
+     Barlow everywhere. Big numbers have a small unit beside them (e.g. "52 min").
+   - The dashboard follows the approved mockup:
+     `assets/2026-11-28-dashboard-mockup.png` (source `…-mockup.html`).
+   - Body text must reach a 4.5:1 contrast ratio and big numbers 3:1 on the cards.
+     The workout player's rep/timer numbers stay ≥ 72 px.
+   - Dark mode: deeper denim background, cards stay frosted, text switches to
+     near-white, and pineapple stays the same.
+
 ## Non-goals
 
 - Garmin/FIT export, MCP server, cloud sync (separate projects).
@@ -52,7 +70,7 @@ that export will use.
 ## Constraints
 
 - Everything stays on-device (localStorage); works offline.
-- Same visual system as the app (chalk/slate/plate-yellow, Barlow); charts are
+- The new theme (goal 6) replaces the chalk/slate/plate-yellow look; charts are
   hand-drawn SVG/CSS, legible in light and dark.
 - Existing saved data must keep working (new log fields optional).
 
@@ -135,7 +153,13 @@ Push day, finished and saved
 "Moved up" compares progress before vs after this session. It updates live if a
 feedback tap changes it.
 
-### History: Week | Month tabs
+### Dashboard: Week | Month tabs (replaces History)
+
+Cards, as in the mockup: this week's day tiles, calories gauge, streak
+(deep-denim card with rings), minutes per day (bars, today in pineapple),
+change vs last week, and "moved up" ladder bars. The per-workout list stays
+underneath. The Home link reads "Dashboard".
+
 
 Week (Monday start):
 ```
@@ -162,8 +186,8 @@ Month:
   Goblet squat   Bodyweight squat 10 → Goblet squat 8
 ```
 
-Day-type colours (new tokens, must pass contrast on chalk and slate): push,
-pull, legs, core. A legend is shown once under the strip/grid. The tab and arrows
+Day-type colours (from the mockup): push = pineapple, pull = white,
+legs = carob `#5A3E2B`, core = deep denim `#1F2B4D`; missed = hatched outline. A legend is shown once under the strip/grid. The tab and arrows
 are buttons with 48 px targets. Default view: Week, current week.
 
 ### Settings
@@ -173,6 +197,8 @@ New "Body weight" number field (kg, 30–250, step 0.5) with a one-line note:
 
 ## Decided by the owner
 
+- Colour theme 60/30/10: cornflower denim / carob brown / pineapple flash, in
+  the style of their sample dashboard; approved the dashboard mockup.
 - A dashboard after each workout, plus week and month views.
 - Estimated calories.
 - Extend in both places (Home toggle and end prompt), about +5 min.
