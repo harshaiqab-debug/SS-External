@@ -1,0 +1,51 @@
+import { VARIATIONS, LADDERS, DAY_SLOTS, WARMUPS } from '../../src/domain/library';
+
+const ALLOWED = new Set(['bench-flat', 'bench-incline', 'dumbbells', 'chair', 'floor']);
+
+test('every variation uses only owned equipment', () => {
+  for (const v of Object.values(VARIATIONS)) v.equipment.forEach((e) => expect(ALLOWED.has(e)).toBe(true));
+});
+
+test('every variation has 2–3 cues', () => {
+  for (const v of Object.values(VARIATIONS)) {
+    expect(v.cues.length).toBeGreaterThanOrEqual(2);
+    expect(v.cues.length).toBeLessThanOrEqual(3);
+  }
+});
+
+test('variation ids match their keys', () => {
+  for (const [k, v] of Object.entries(VARIATIONS)) expect(v.id).toBe(k);
+  for (const [k, l] of Object.entries(LADDERS)) expect(l.id).toBe(k);
+});
+
+test('ladder steps reference real variations and are non-empty', () => {
+  for (const l of Object.values(LADDERS)) {
+    expect(l.steps.length).toBeGreaterThan(0);
+    l.steps.forEach((s) => expect(VARIATIONS[s.variationId]).toBeDefined());
+  }
+});
+
+test('beginner first step is ~8 reps or ≤ 30 s', () => {
+  for (const l of Object.values(LADDERS)) {
+    const t = l.steps[0].target;
+    if (t.kind === 'reps') expect(t.reps).toBeLessThanOrEqual(8);
+    else expect(t.seconds).toBeLessThanOrEqual(30);
+  }
+});
+
+test('each day type has ≥ 4 slots, every slot ladder exists and lists that day', () => {
+  for (const d of ['push', 'pull', 'legs', 'core'] as const) {
+    expect(DAY_SLOTS[d].slots.length).toBeGreaterThanOrEqual(4);
+    DAY_SLOTS[d].slots.flat().forEach((id) => expect(LADDERS[id].dayTypes).toContain(d));
+  }
+});
+
+test('every day has a warm-up that is a real variation', () => {
+  for (const d of ['push', 'pull', 'legs', 'core'] as const) expect(VARIATIONS[WARMUPS[d]]).toBeDefined();
+});
+
+test('library has 20–30 variations', () => {
+  const n = Object.keys(VARIATIONS).length;
+  expect(n).toBeGreaterThanOrEqual(20);
+  expect(n).toBeLessThanOrEqual(30);
+});
