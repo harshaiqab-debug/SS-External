@@ -1,6 +1,6 @@
 import { VARIATIONS } from './library';
-import { WARMUP_SECONDS } from './generator';
-import type { Workout } from './types';
+import { estimateSeconds, WARMUP_SECONDS } from './generator';
+import type { PlannedExercise, Workout } from './types';
 
 export type Phase = 'intro' | 'warmup' | 'work' | 'rest' | 'done';
 
@@ -25,7 +25,9 @@ export type PlayerEvent =
   | { type: 'skip' }
   | { type: 'pause' }
   | { type: 'resume' }
-  | { type: 'introDone' };
+  | { type: 'introDone' }
+  /** only from 'done': append exercises (Extend) and carry on after a rest */
+  | { type: 'extend'; exercises: PlannedExercise[] };
 
 export function startPlayer(w: Workout, showIntroFor: Set<string>): PlayerState {
   return { workout: w, phase: 'warmup', exerciseIndex: 0, round: 1, side: null, remaining: WARMUP_SECONDS, paused: false, showIntroFor, setsDone: w.exercises.map(() => 0) };
@@ -64,7 +66,28 @@ function endRest(s: PlayerState): PlayerState {
   return s.round < e.rounds ? startWork(s, s.round + 1) : enterExercise(s, s.exerciseIndex + 1);
 }
 
+function extend(s: PlayerState, added: PlannedExercise[]): PlayerState {
+  if (s.phase !== 'done' || added.length === 0) return s;
+  const old = s.workout.exercises;
+  const exercises = [...old, ...added];
+  const workout: Workout = { ...s.workout, exercises, extended: true, estimatedSeconds: estimateSeconds({ ...s.workout, exercises }) };
+  const last = old[old.length - 1];
+  return {
+    ...s,
+    workout,
+    setsDone: [...s.setsDone, ...added.map(() => 0)],
+    // sit on the last finished set; the rest ends into the first added exercise
+    phase: 'rest',
+    exerciseIndex: old.length - 1,
+    round: last.rounds,
+    side: null,
+    remaining: last.restSeconds,
+    paused: false,
+  };
+}
+
 export function step(s: PlayerState, e: PlayerEvent): PlayerState {
+  if (e.type === 'extend') return extend(s, e.exercises);
   if (s.phase === 'done') return s;
   switch (e.type) {
     case 'pause':

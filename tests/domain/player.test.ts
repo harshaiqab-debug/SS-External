@@ -112,3 +112,27 @@ test('pause does not carry over into the next phase', () => {
   const workPaused = step(toFirstWork(), { type: 'pause' });
   expect(step(workPaused, { type: 'setDone' }).paused).toBe(false);
 });
+
+test('extend from done continues with the new exercise after a rest', () => {
+  const done = runToEnd(w);
+  const extra = ex({ ladderId: 'step-up', variationId: 'step-up' });
+  let s = step(done, { type: 'extend', exercises: [extra] });
+  expect(s).toMatchObject({ phase: 'rest', remaining: w.exercises[2].restSeconds });
+  expect(s.workout.extended).toBe(true);
+  expect(s.workout.exercises).toHaveLength(4);
+  expect(s.setsDone).toHaveLength(4);
+  s = tickN(s, w.exercises[2].restSeconds);
+  expect(s).toMatchObject({ phase: 'work', exerciseIndex: 3, round: 1 });
+  expect(runToEndFrom(s).phase).toBe('done');
+});
+
+test('extend outside done is ignored', () => {
+  const s = toFirstWork();
+  expect(step(s, { type: 'extend', exercises: [ex({})] })).toBe(s);
+});
+
+function runToEndFrom(s: PlayerState): PlayerState {
+  for (let guard = 0; guard < 10_000 && s.phase !== 'done'; guard++)
+    s = s.phase === 'work' && s.remaining === null ? step(s, { type: 'setDone' }) : step(s, { type: 'tick' });
+  return s;
+}

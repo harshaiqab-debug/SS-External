@@ -34,10 +34,17 @@ function renderApp(state?: AppState) {
 const user = userEvent.setup();
 const start = () => screen.getByRole('button', { name: /^start workout$/i });
 
+/** Skip through to the Done screen, declining the "5 more minutes" offer. */
+async function skipToEnd() {
+  for (let i = 0; i < 40 && !screen.queryByRole('button', { name: /save workout/i }); i++) {
+    const finish = screen.queryByRole('button', { name: /^finish$/i });
+    await user.click(finish ?? screen.getByRole('button', { name: /^skip/i }));
+  }
+}
+
 async function completeWorkout() {
   await user.click(start());
-  for (let i = 0; i < 20 && !screen.queryByRole('button', { name: /save workout/i }); i++)
-    await user.click(screen.getByRole('button', { name: /^skip/i }));
+  await skipToEnd();
 }
 
 test('home shows today workout and a single Start', () => {
@@ -73,8 +80,7 @@ test('feedback on the done screen changes progression', async () => {
   await user.click(screen.getByRole('button', { name: /set done/i }));
   await user.click(screen.getByRole('button', { name: /skip rest/i }));
   await user.click(screen.getByRole('button', { name: /set done/i }));
-  for (let i = 0; i < 20 && !screen.queryByRole('button', { name: /save workout/i }); i++)
-    await user.click(screen.getByRole('button', { name: /^skip/i }));
+  await skipToEnd();
   const row = screen.getByRole('group', { name: /incline push-up/i });
   await user.click(within(row).getByRole('radio', { name: /too easy/i }));
   await user.click(screen.getByRole('button', { name: /save workout/i }));
@@ -157,8 +163,7 @@ test('a session that crosses midnight is logged on the day it started', async ()
   renderApp();
   await user.click(start());
   clock = new Date(2026, 10, 29, 0, 6);
-  for (let i = 0; i < 20 && !screen.queryByRole('button', { name: /save workout/i }); i++)
-    await user.click(screen.getByRole('button', { name: /^skip/i }));
+  await skipToEnd();
   await user.click(screen.getByRole('button', { name: /save workout/i }));
   expect(loadState(mem).history[0].date).toBe('2026-11-28');
 });
@@ -196,4 +201,26 @@ test('body weight setting saves valid values only', async () => {
   await user.clear(input);
   await user.type(input, '5');
   expect(loadState(mem).settings.weightKg).toBe(82);
+});
+
+
+test('after the last set the app offers 5 more minutes', async () => {
+  renderApp();
+  await user.click(start());
+  for (let i = 0; i < 20 && !screen.queryByText(/got 5 more minutes/i); i++)
+    await user.click(screen.getByRole('button', { name: /^skip/i }));
+  expect(screen.getByText(/got 5 more minutes/i)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: /keep going/i }));
+  // rest first, then the added alternate exercise
+  await user.click(screen.getByRole('button', { name: /skip rest/i }));
+  expect(screen.getByRole('heading', { name: /incline dumbbell press/i })).toBeInTheDocument();
+});
+
+test('finish on the offer goes to the done screen', async () => {
+  renderApp();
+  await user.click(start());
+  for (let i = 0; i < 20 && !screen.queryByText(/got 5 more minutes/i); i++)
+    await user.click(screen.getByRole('button', { name: /^skip/i }));
+  await user.click(screen.getByRole('button', { name: /^finish$/i }));
+  expect(screen.getByRole('button', { name: /save workout/i })).toBeInTheDocument();
 });

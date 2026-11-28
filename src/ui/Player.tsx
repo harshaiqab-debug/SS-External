@@ -1,8 +1,9 @@
 import { useEffect, useReducer, useRef } from 'react';
 import { Figure } from '../animation/Figure';
+import { canExtend, extensionFor } from '../domain/extend';
 import { HOWTO } from '../domain/howto';
 import { cueFor, startPlayer, step, type PlayerState } from '../domain/player';
-import type { Workout } from '../domain/types';
+import type { ProgressState, Workout } from '../domain/types';
 import { beep, speak } from '../platform/audio';
 import { clock, targetText, variationName } from './format';
 
@@ -13,14 +14,17 @@ interface PlayerProps {
   workout: Workout;
   intros: Set<string>;
   voice: boolean;
+  /** used to decide whether "5 more minutes" fits */
+  progress: ProgressState;
   onFinish: (result: PlayerState) => void;
   onQuit: () => void;
 }
 
-export function Player({ workout, intros, voice, onFinish, onQuit }: PlayerProps) {
+export function Player({ workout, intros, voice, progress, onFinish, onQuit }: PlayerProps) {
   const [s, dispatch] = useReducer(step, undefined, () => startPlayer(workout, intros));
   const prev = useRef(s);
   const finished = useRef(false);
+  const offerExtend = s.phase === 'done' && !s.workout.extended && canExtend(s.workout, progress);
   const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -54,14 +58,14 @@ export function Player({ workout, intros, voice, onFinish, onQuit }: PlayerProps
     prev.current = s;
     if (cue.beep) beep(s.remaining !== null && s.remaining <= 3 && s.remaining > 0 ? 660 : 880);
     if (cue.say) speak(cue.say, voice);
-    if (s.phase === 'done' && !finished.current) {
+    if (s.phase === 'done' && !finished.current && !offerExtend) {
       finished.current = true;
       onFinish(s);
     }
-  }, [s, voice, onFinish]);
+  }, [s, voice, onFinish, offerExtend]);
 
-  const ex = workout.exercises[s.exerciseIndex];
-  const total = workout.exercises.length;
+  const ex = s.workout.exercises[s.exerciseIndex];
+  const total = s.workout.exercises.length;
 
   const quit = () => {
     if (typeof confirm !== 'function' || confirm('End this workout? It will not be saved.')) onQuit();
@@ -77,7 +81,7 @@ export function Player({ workout, intros, voice, onFinish, onQuit }: PlayerProps
     <div ref={scroller} className={`screen player phase-${s.phase}`}>
       <header className="player-top">
         <ol className="progress" aria-label={`Exercise ${Math.min(s.exerciseIndex + 1, total)} of ${total}`}>
-          {workout.exercises.map((e, i) => (
+          {s.workout.exercises.map((e, i) => (
             <li
               key={e.ladderId}
               className={
@@ -93,9 +97,9 @@ export function Player({ workout, intros, voice, onFinish, onQuit }: PlayerProps
 
       {s.phase === 'warmup' && (
         <main className="stage">
-          <Figure variationId={workout.warmupVariationId} playing={!s.paused} />
+          <Figure variationId={s.workout.warmupVariationId} playing={!s.paused} />
           <h2 className="stage-title">Warm-up</h2>
-          <p className="stage-sub">{variationName(workout.warmupVariationId)}</p>
+          <p className="stage-sub">{variationName(s.workout.warmupVariationId)}</p>
           <p className="big-number" aria-live="off">
             {clock(s.remaining ?? 0)}
           </p>
@@ -161,6 +165,28 @@ export function Player({ workout, intros, voice, onFinish, onQuit }: PlayerProps
             )}
             <button className="secondary-button" onClick={() => dispatch({ type: 'skip' })}>
               Skip exercise
+            </button>
+          </div>
+        </main>
+      )}
+
+      {s.phase === 'done' && offerExtend && (
+        <main className="stage extend-offer">
+          <h2 className="stage-title">Got 5 more minutes?</h2>
+          <p className="stage-sub">
+            Keep going with{' '}
+            {extensionFor(s.workout, progress)
+              .map((e) => (e.extra ? `one more round of ${variationName(e.variationId)}` : variationName(e.variationId)))
+              .filter((t, i, all) => all.indexOf(t) === i)
+              .join(', ')}
+            .
+          </p>
+          <div className="actions">
+            <button className="primary-button" onClick={() => dispatch({ type: 'extend', exercises: extensionFor(s.workout, progress) })}>
+              Keep going
+            </button>
+            <button className="secondary-button" onClick={() => onFinish(s)}>
+              Finish
             </button>
           </div>
         </main>

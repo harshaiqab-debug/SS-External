@@ -162,6 +162,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           workout={screen.workout}
           intros={screen.intros}
           voice={state.settings.voice}
+          progress={state.progress}
           onFinish={(result) => finishWorkout(screen.workout, result, screen.intros, screen.startedAt)}
           onQuit={() => {
             stopWake();
