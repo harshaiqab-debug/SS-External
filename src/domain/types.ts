@@ -49,3 +49,11 @@ export interface SessionLog {
   completed: boolean;
   exercises: SessionExerciseLog[];
 }
+
+export interface LadderProgress {
+  stepIndex: number;
+  cleanStreak: number;
+}
+
+/** keyed by ladder id */
+export type ProgressState = Record<string, LadderProgress>;
