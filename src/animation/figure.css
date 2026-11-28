@@ -1,0 +1,10 @@
+.figure { display: flex; gap: 8px; width: 100%; aspect-ratio: 1 / 1; }
+.figure.figure-pair { aspect-ratio: 2 / 1; }
+.figure-svg { width: 100%; height: 100%; display: block; }
+.fig-limb { stroke: var(--figure, #1d2a33); stroke-width: 7; stroke-linecap: round; }
+.fig-far { stroke: var(--figure-far, #8a99a3); }
+.fig-head { fill: var(--figure, #1d2a33); }
+.fig-floor { stroke: var(--floor, #c9d1d6); stroke-width: 2; }
+.fig-prop rect { fill: var(--prop, #b9c3ca); }
+.fig-prop line { stroke: var(--prop, #b9c3ca); }
+.fig-dumbbell rect { fill: var(--accent, #e4572e); }
