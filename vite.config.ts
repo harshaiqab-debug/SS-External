@@ -1,10 +1,41 @@
 /// <reference types="vitest" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+
+const BASE = '/SS-External/';
 
 export default defineConfig({
-  base: '/SS-External/',
-  plugins: [react()],
+  base: BASE,
+  plugins: [
+    react(),
+    !process.env.VITEST &&
+      VitePWA({
+        registerType: 'autoUpdate',
+        injectRegister: 'auto',
+        includeAssets: ['icons/apple-touch-icon.png', 'icons/icon.svg'],
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2}'],
+          navigateFallback: `${BASE}index.html`,
+        },
+        manifest: {
+          name: '10-Minute Strength',
+          short_name: 'Strength',
+          description: 'A guided 10-minute strength workout every day, for a bench and two dumbbells.',
+          start_url: BASE,
+          scope: BASE,
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#edf0ee',
+          theme_color: '#f2c230',
+          icons: [
+            { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+            { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+            { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          ],
+        },
+      }),
+  ],
   test: {
     environment: 'jsdom',
     globals: true,
