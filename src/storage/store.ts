@@ -24,6 +24,7 @@ function validate(raw: unknown): Parsed {
       introsSeen: isObj(raw.introsSeen) ? (raw.introsSeen as AppState['introsSeen']) : d.introsSeen,
       settings: isObj(raw.settings) ? { ...d.settings, ...(raw.settings as Partial<AppState['settings']>) } : d.settings,
       installHintDismissed: typeof raw.installHintDismissed === 'boolean' ? raw.installHintDismissed : d.installHintDismissed,
+      ...(typeof raw.gapEasedAfter === 'string' ? { gapEasedAfter: raw.gapEasedAfter } : {}),
     },
   };
 }

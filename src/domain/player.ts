@@ -15,6 +15,8 @@ export interface PlayerState {
   remaining: number | null;
   paused: boolean;
   showIntroFor: Set<string>;
+  /** completed sets per exercise (a per-side set counts once both sides are done) */
+  setsDone: number[];
 }
 
 export type PlayerEvent =
@@ -26,7 +28,7 @@ export type PlayerEvent =
   | { type: 'introDone' };
 
 export function startPlayer(w: Workout, showIntroFor: Set<string>): PlayerState {
-  return { workout: w, phase: 'warmup', exerciseIndex: 0, round: 1, side: null, remaining: WARMUP_SECONDS, paused: false, showIntroFor };
+  return { workout: w, phase: 'warmup', exerciseIndex: 0, round: 1, side: null, remaining: WARMUP_SECONDS, paused: false, showIntroFor, setsDone: w.exercises.map(() => 0) };
 }
 
 function startWork(s: PlayerState, round: number, side: 'left' | 'right' | null = null): PlayerState {
@@ -50,6 +52,7 @@ function enterExercise(s: PlayerState, index: number): PlayerState {
 function finishSide(s: PlayerState): PlayerState {
   const e = s.workout.exercises[s.exerciseIndex];
   if (e.perSide && s.side === 'left') return startWork(s, s.round, 'right');
+  s = { ...s, setsDone: s.setsDone.map((n, i) => (i === s.exerciseIndex ? n + 1 : n)) };
   const lastExercise = s.exerciseIndex === s.workout.exercises.length - 1;
   if (lastExercise && s.round >= e.rounds) return { ...s, phase: 'done', remaining: null, side: null };
   return { ...s, phase: 'rest', remaining: e.restSeconds, side: null };

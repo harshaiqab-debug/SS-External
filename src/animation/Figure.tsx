@@ -8,6 +8,8 @@ interface FigureProps {
   variationId: string;
   playing: boolean;
   size?: number;
+  /** decorative thumbnails have no accessible name */
+  decorative?: boolean;
 }
 
 const ease = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * t);
@@ -83,12 +85,12 @@ function Furniture({ prop }: { prop: Prop }) {
   }
 }
 
-function Frame({ pose, props, title }: { pose: Pose; props: Prop[]; title: string }) {
+function Frame({ pose, props, title }: { pose: Pose; props: Prop[]; title?: string }) {
   const j = joints(pose);
   const segs = poseToSegments(pose);
   return (
-    <svg viewBox="0 0 200 200" role="img" className="figure-svg">
-      <title>{title}</title>
+    <svg viewBox="0 0 200 200" className="figure-svg" {...(title ? { role: 'img' } : { 'aria-hidden': true })}>
+      {title && <title>{title}</title>}
       <line className="fig-floor" x1={0} y1={FLOOR_Y + 1} x2={200} y2={FLOOR_Y + 1} />
       {props.map((p, i) => (
         <Furniture key={i} prop={p} />
@@ -116,9 +118,9 @@ function Frame({ pose, props, title }: { pose: Pose; props: Prop[]; title: strin
   );
 }
 
-export function Figure({ variationId, playing, size }: FigureProps) {
+export function Figure({ variationId, playing, size, decorative = false }: FigureProps) {
   const anim = POSES[variationId];
-  const title = VARIATIONS[variationId]?.name ?? variationId;
+  const title = decorative ? undefined : (VARIATIONS[variationId]?.name ?? variationId);
   const reduced = usePrefersReducedMotion();
   const [phase, setPhase] = useState(0);
   const start = useRef<number | null>(null);
@@ -142,8 +144,8 @@ export function Figure({ variationId, playing, size }: FigureProps) {
     const last = anim.keyPoses[anim.keyPoses.length - 1];
     return (
       <div className="figure figure-pair" style={style}>
-        <Frame pose={anim.keyPoses[0]} props={anim.props} title={`${title} – start`} />
-        <Frame pose={last} props={anim.props} title={`${title} – end`} />
+        <Frame pose={anim.keyPoses[0]} props={anim.props} title={title && `${title} – start`} />
+        <Frame pose={last} props={anim.props} title={title && `${title} – end`} />
       </div>
     );
   }

@@ -88,4 +88,6 @@ export interface AppState {
   introsSeen: Record<string, number>;
   settings: Settings;
   installHintDismissed: boolean;
+  /** date of the last session we already eased progress for after a long gap */
+  gapEasedAfter?: string;
 }

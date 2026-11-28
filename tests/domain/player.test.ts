@@ -92,3 +92,16 @@ test('cue says switch sides', () => {
   const s = toFirstWork(perSideWorkout);
   expect(cueFor(s, step(s, { type: 'setDone' })).say).toBe('Switch sides');
 });
+
+test('counts finished sets per exercise; skips and left sides do not count', () => {
+  let s = toFirstWork(perSideWorkout);
+  expect(s.setsDone).toEqual([0]);
+  s = step(s, { type: 'setDone' }); // left side
+  expect(s.setsDone).toEqual([0]);
+  s = step(s, { type: 'setDone' }); // right side → set complete
+  expect(s.setsDone).toEqual([1]);
+  let t = step(toFirstWork(), { type: 'skip' });
+  expect(t.setsDone).toEqual([0, 0, 0]);
+  t = step(t, { type: 'setDone' });
+  expect(t.setsDone).toEqual([0, 1, 0]);
+});
