@@ -4,6 +4,9 @@ import { DAY_FOCUS, DAY_LABEL, targetText, variationName } from './format';
 
 interface HomeProps {
   workout: Workout;
+  extendable: boolean;
+  extended: boolean;
+  onToggleExtend: () => void;
   doneToday: boolean;
   recentCount: number;
   showInstallHint: boolean;
@@ -55,6 +58,15 @@ export function Home(p: HomeProps) {
             <p className="lede">
               {DAY_FOCUS[workout.dayType]}. About {minutes} minutes, {rounds} rounds of each.
             </p>
+            <button
+              className={`chip${p.extended ? ' on' : ''}`}
+              aria-pressed={p.extended}
+              disabled={!p.extendable && !p.extended}
+              title={p.extendable || p.extended ? undefined : 'No room to extend today'}
+              onClick={p.onToggleExtend}
+            >
+              +5 min
+            </button>
           </header>
 
           <ol className="plan">

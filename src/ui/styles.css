@@ -582,3 +582,61 @@ input {
   font-size: 20px;
   font-weight: 600;
 }
+
+.chip {
+  margin-top: var(--space-3);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: transparent;
+  font-weight: 700;
+  cursor: pointer;
+}
+.chip.on {
+  background: var(--plate-yellow);
+  border-color: var(--plate-yellow);
+  color: var(--plate-yellow-ink);
+}
+.chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+}
+.stat-num {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1;
+}
+.stat-unit {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+.moved-up ul {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+}
+.moved-up li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  font-weight: 600;
+}
+.card-label {
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--ink-soft);
+}

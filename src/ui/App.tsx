@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { generateWorkout } from '../domain/generator';
-import { easeAfterGap, daysBetween, GAP_DAYS, recordCompletion } from '../domain/progression';
+import { estimateKcal } from '../domain/calories';
+import { canExtend, withExtension } from '../domain/extend';
+import { easeAfterGap, daysBetween, GAP_DAYS } from '../domain/progression';
+import { applyResults, movedUp } from '../domain/session';
 import { isDoneToday, lastCompleted, localDate, nextDayType, varietyFor } from '../domain/rotation';
 import type { PlayerState } from '../domain/player';
 import type { AppState, Feedback, ProgressState, SessionLog, Workout } from '../domain/types';
@@ -18,7 +21,7 @@ import './styles.css';
 type Screen =
   | { name: 'home' }
   | { name: 'player'; workout: Workout; intros: Set<string>; startedAt: number }
-  | { name: 'done'; workout: Workout; result: PlayerState; logId: string; progressBefore: ProgressState }
+  | { name: 'done'; result: PlayerState; logId: string; progressBefore: ProgressState; seconds: number; kcal: number }
   | { name: 'history' }
   | { name: 'settings' };
 
@@ -41,16 +44,6 @@ function initialState(storage: Storage, today: string): AppState {
   return s;
 }
 
-/** Apply each finished exercise (and any feedback) to progression. */
-function applyResults(progress: ProgressState, w: Workout, setsDone: number[], feedback: (Feedback | undefined)[]): ProgressState {
-  let out = progress;
-  w.exercises.forEach((e, i) => {
-    const sets = setsDone[i];
-    if (sets >= e.rounds) out = recordCompletion(out, e.ladderId, feedback[i]);
-    else if (sets > 0 && feedback[i] === 'too_hard') out = recordCompletion(out, e.ladderId, 'too_hard');
-  });
-  return out;
-}
 
 const newId = () =>
   typeof globalThis.crypto?.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
@@ -59,6 +52,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
   const [today, setToday] = useState(() => localDate(now()));
   const [state, setState] = useState<AppState>(() => initialState(storage, today));
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
+  const [extendToday, setExtendToday] = useState(false);
   const releaseWake = useRef<(() => void) | null>(null);
   const wakeToken = useRef(0);
   const nowRef = useRef(now);
@@ -83,7 +77,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
   }, []);
 
   const completed = state.history.filter((h) => h.completed);
-  const workout = useMemo(
+  const baseWorkout = useMemo(
     () =>
       generateWorkout({
         dayType: nextDayType(state.history),
@@ -93,6 +87,8 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
       }),
     [state.history, state.progress, completed.length],
   );
+  const extendable = canExtend(baseWorkout, state.progress);
+  const workout = extendToday && extendable ? withExtension(baseWorkout, state.progress) : baseWorkout;
 
   const stopWake = () => {
     wakeToken.current++;
@@ -117,8 +113,11 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
   };
 
   /** Log the session the moment the last set ends, so it counts even if Save is never tapped. */
-  const finishWorkout = (w: Workout, result: PlayerState, intros: Set<string>, startedAt: number) => {
+  const finishWorkout = (result: PlayerState, intros: Set<string>, startedAt: number) => {
+    const w = result.workout;
     const progressBefore = state.progress;
+    const seconds = Math.min(3600, Math.max(60, Math.round((now().getTime() - startedAt) / 1000)));
+    const kcal = estimateKcal(seconds, state.settings.weightKg);
     const introsSeen = { ...state.introsSeen };
     intros.forEach((id) => (introsSeen[id] = (introsSeen[id] ?? 0) + 1));
     const log: SessionLog = {
@@ -127,7 +126,15 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
       startedAt,
       dayType: w.dayType,
       completed: true,
-      exercises: w.exercises.map((e, i) => ({ ladderId: e.ladderId, stepIndex: e.stepIndex, setsDone: result.setsDone[i] })),
+      durationSeconds: seconds,
+      kcal,
+      extended: !!w.extended,
+      exercises: w.exercises.map((e, i) => ({
+        ladderId: e.ladderId,
+        stepIndex: e.stepIndex,
+        setsDone: result.setsDone[i],
+        ...(e.extra ? { extra: true } : {}),
+      })),
     };
     setState((s) => ({
       ...s,
@@ -135,13 +142,15 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
       introsSeen,
       history: [...s.history, log],
     }));
-    setScreen({ name: 'done', workout: w, result, logId: log.id, progressBefore });
+    setExtendToday(false);
+    setScreen({ name: 'done', result, logId: log.id, progressBefore, seconds, kcal });
   };
 
   /** Save re-applies the session with the optional feedback. */
   const saveWorkout = (feedback: (Feedback | undefined)[]) => {
     if (screen.name !== 'done') return;
-    const { workout: w, result, logId, progressBefore } = screen;
+    const { result, logId, progressBefore } = screen;
+    const w = result.workout;
     setState((s) => ({
       ...s,
       progress: applyResults(progressBefore, w, result.setsDone, feedback),
@@ -163,7 +172,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           intros={screen.intros}
           voice={state.settings.voice}
           progress={state.progress}
-          onFinish={(result) => finishWorkout(screen.workout, result, screen.intros, screen.startedAt)}
+          onFinish={(result) => finishWorkout(result, screen.intros, screen.startedAt)}
           onQuit={() => {
             stopWake();
             setScreen({ name: 'home' });
@@ -171,7 +180,15 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
         />
       );
     case 'done':
-      return <Done workout={screen.workout} result={screen.result} onSave={saveWorkout} />;
+      return (
+        <Done
+          result={screen.result}
+          seconds={screen.seconds}
+          kcal={screen.kcal}
+          movedUpFor={(fb) => movedUp(screen.progressBefore, applyResults(screen.progressBefore, screen.result.workout, screen.result.setsDone, fb))}
+          onSave={saveWorkout}
+        />
+      );
     case 'history':
       return <History history={state.history} onBack={() => setScreen({ name: 'home' })} />;
     case 'settings':
@@ -187,6 +204,9 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
       return (
         <Home
           workout={workout}
+          extendable={extendable}
+          extended={extendToday && extendable}
+          onToggleExtend={() => setExtendToday((x) => !x)}
           doneToday={isDoneToday(state.history, today)}
           recentCount={completed.filter((h) => daysBetween(h.date, today) < 7).length}
           showInstallHint={shouldShowInstallHint({

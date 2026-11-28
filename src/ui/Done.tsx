@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import type { PlayerState } from '../domain/player';
-import type { Feedback, Workout } from '../domain/types';
-import { DAY_LABEL, variationName } from './format';
+import type { MovedUp } from '../domain/session';
+import type { Feedback } from '../domain/types';
+import { DAY_LABEL, targetText, variationName } from './format';
 
 interface DoneProps {
-  workout: Workout;
   result: PlayerState;
+  seconds: number;
+  kcal: number;
+  /** what moves up next time, given the current feedback taps */
+  movedUpFor: (feedback: (Feedback | undefined)[]) => MovedUp[];
   onSave: (feedback: (Feedback | undefined)[]) => void;
 }
 
@@ -15,25 +19,60 @@ const OPTIONS: { value: Feedback; label: string }[] = [
   { value: 'too_hard', label: 'Too hard' },
 ];
 
-export function Done({ workout, result, onSave }: DoneProps) {
+export function Done({ result, seconds, kcal, movedUpFor, onSave }: DoneProps) {
+  const workout = result.workout;
   const [feedback, setFeedback] = useState<(Feedback | undefined)[]>(() => workout.exercises.map(() => undefined));
-  const doneIdx = workout.exercises.map((_, i) => i).filter((i) => result.setsDone[i] > 0);
+  const doneIdx = workout.exercises.map((_, i) => i).filter((i) => result.setsDone[i] > 0 && !workout.exercises[i].extra);
+  const sets = result.setsDone.reduce((a, b) => a + b, 0);
+  const ups = movedUpFor(feedback);
 
   return (
     <div className="screen done">
       <header className="home-head">
         <h1 className="display">Workout done</h1>
-        <p className="lede">{DAY_LABEL[workout.dayType]} finished and saved. How did each move feel? This is optional.</p>
+        <p className="lede">
+          {DAY_LABEL[workout.dayType]}
+          {workout.extended ? ', extended,' : ''} finished and saved.
+        </p>
       </header>
 
+      <div className="stats card">
+        <div className="stat">
+          <span className="stat-num">{Math.max(1, Math.round(seconds / 60))}</span>
+          <span className="stat-unit">min</span>
+        </div>
+        <div className="stat">
+          <span className="stat-num">≈ {kcal}</span>
+          <span className="stat-unit">kcal</span>
+        </div>
+        <div className="stat">
+          <span className="stat-num">{sets}</span>
+          <span className="stat-unit">sets</span>
+        </div>
+      </div>
+
+      {ups.length > 0 && (
+        <section className="moved-up card" aria-label="Moved up for next time">
+          <h2 className="card-label">Moved up for next time</h2>
+          <ul>
+            {ups.map((u) => (
+              <li key={u.ladderId}>
+                <span className="moved-name">{variationName(u.variationId)}</span>
+                <span className="moved-target">{targetText(u)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="feedback-list">
+        <p className="muted">How did each move feel? This is optional.</p>
         {doneIdx.length === 0 && <p className="muted">You skipped every exercise, so nothing will change for next time.</p>}
         {doneIdx.map((i) => {
           const e = workout.exercises[i];
-          const name = variationName(e.variationId);
           return (
-            <fieldset key={e.ladderId} className="feedback-row">
-              <legend>{name}</legend>
+            <fieldset key={`${e.ladderId}-${i}`} className="feedback-row">
+              <legend>{variationName(e.variationId)}</legend>
               <div className="segmented">
                 {OPTIONS.map((o) => (
                   <label key={o.value} className={`seg seg-${o.value}`}>

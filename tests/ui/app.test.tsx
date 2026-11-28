@@ -224,3 +224,57 @@ test('finish on the offer goes to the done screen', async () => {
   await user.click(screen.getByRole('button', { name: /^finish$/i }));
   expect(screen.getByRole('button', { name: /save workout/i })).toBeInTheDocument();
 });
+
+test('finishing stores duration, kcal and extended', async () => {
+  renderApp();
+  await user.click(start());
+  clock = new Date(2026, 10, 28, 9, 12);
+  await skipToEnd();
+  const log = loadState(mem).history[0];
+  expect(log).toMatchObject({ durationSeconds: 720, kcal: 53, extended: false });
+});
+
+test('done screen shows minutes, calories and sets', async () => {
+  renderApp();
+  await user.click(start());
+  clock = new Date(2026, 10, 28, 9, 12);
+  await skipToEnd();
+  expect(screen.getByText('12')).toBeInTheDocument();
+  expect(screen.getByText(/≈ 53/)).toBeInTheDocument();
+  expect(screen.getByText(/^sets$/i)).toBeInTheDocument();
+});
+
+test('moved up shows the next level', async () => {
+  renderApp({ ...defaultState(), progress: { 'push-horizontal': { stepIndex: 0, cleanStreak: 1 } }, introsSeen: { 'incline-push-up': 3 } });
+  await user.click(start());
+  await user.click(screen.getByRole('button', { name: /skip warm-up/i }));
+  await user.click(screen.getByRole('button', { name: /set done/i }));
+  await user.click(screen.getByRole('button', { name: /skip rest/i }));
+  await user.click(screen.getByRole('button', { name: /set done/i }));
+  await skipToEnd();
+  const moved = screen.getByRole('region', { name: /moved up/i });
+  expect(within(moved).getByText(/incline push-up/i)).toBeInTheDocument();
+  expect(within(moved).getByText(/10 reps/i)).toBeInTheDocument();
+});
+
+test('home +5 min toggle lengthens the plan', async () => {
+  renderApp();
+  const before = screen.getAllByRole('listitem').length;
+  const toggle = screen.getByRole('button', { name: /\+5 min/i });
+  expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await user.click(toggle);
+  expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getAllByRole('listitem').length).toBeGreaterThan(before);
+});
+
+test('no 5-more-minutes offer when already extended on Home', async () => {
+  renderApp();
+  await user.click(screen.getByRole('button', { name: /\+5 min/i }));
+  await user.click(start());
+  for (let i = 0; i < 40 && !screen.queryByRole('button', { name: /save workout/i }); i++) {
+    expect(screen.queryByText(/got 5 more minutes/i)).toBeNull();
+    await user.click(screen.getByRole('button', { name: /^skip/i }));
+  }
+  expect(screen.getByRole('button', { name: /save workout/i })).toBeInTheDocument();
+  expect(loadState(mem).history[0].extended).toBe(true);
+});
