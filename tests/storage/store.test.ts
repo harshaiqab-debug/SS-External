@@ -1,5 +1,8 @@
 import { STORAGE_KEY, defaultState, loadState, saveState, exportState, importState, requestPersistence } from '../../src/storage/store';
 import type { AppState } from '../../src/domain/types';
+import { LADDERS } from '../../src/domain/library';
+
+const SQUAT_TOP = LADDERS.squat.steps.length - 1;
 
 function memStorage(): Storage {
   const m = new Map<string, string>();
@@ -54,3 +57,20 @@ test('save survives a throwing storage (quota/private mode)', () => {
 });
 
 test('requestPersistence is false when unsupported', async () => expect(await requestPersistence()).toBe(false));
+
+test('import rejects malformed history entries', () => {
+  for (const history of [[null], [{ id: 'a', completed: true, dayType: 'push', startedAt: 1, exercises: [] }], [{ id: 'a', date: 'yesterday', completed: true, dayType: 'push', startedAt: 1, exercises: [] }], [{ id: 'a', date: '2026-11-01', completed: true, dayType: 'arms', startedAt: 1, exercises: [] }]])
+    expect(importState(JSON.stringify({ version: 1, history, progress: {} })).ok).toBe(false);
+});
+
+test('import drops unknown ladders and clamps out-of-range progress', () => {
+  const r = importState(JSON.stringify({ version: 1, history: [], progress: { squat: { stepIndex: 99, cleanStreak: 1 }, nope: { stepIndex: 1, cleanStreak: 0 }, plank: { stepIndex: -3 } } }));
+  expect(r.ok).toBe(true);
+  if (r.ok) expect(r.state.progress).toEqual({ squat: { stepIndex: SQUAT_TOP, cleanStreak: 1 }, plank: { stepIndex: 0, cleanStreak: 0 } });
+});
+
+test('load sanitises stored progress the same way', () => {
+  const m = memStorage();
+  m.setItem(STORAGE_KEY, JSON.stringify({ version: 1, history: [], progress: { squat: { stepIndex: 99, cleanStreak: 0 } } }));
+  expect(loadState(m).progress.squat.stepIndex).toBe(SQUAT_TOP);
+});

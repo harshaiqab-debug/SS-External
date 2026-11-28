@@ -23,7 +23,7 @@ export function Done({ workout, result, onSave }: DoneProps) {
     <div className="screen done">
       <header className="home-head">
         <h1 className="display">Workout done</h1>
-        <p className="lede">{DAY_LABEL[workout.dayType]} finished. How did each move feel? This is optional.</p>
+        <p className="lede">{DAY_LABEL[workout.dayType]} finished and saved. How did each move feel? This is optional.</p>
       </header>
 
       <div className="feedback-list">

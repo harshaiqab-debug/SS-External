@@ -68,3 +68,14 @@ test('estimateSeconds: per-side doubles, slow tempo is 5 s/rep', () => {
   });
   expect(s).toBe(60 + 10 + 100);
 });
+
+test('out-of-range progress never crashes the generator', () =>
+  expect(() => generateWorkout({ dayType: 'legs', progress: { squat: { stepIndex: 99, cleanStreak: 0 } }, completedSessions: 0, variety: 0 })).not.toThrow());
+
+test('after the beginner phase sessions still have at least 4 exercises', () => {
+  for (const d of days) {
+    const w = generateWorkout({ dayType: d, progress: {}, completedSessions: 20, variety: 0 });
+    expect(w.exercises.length, d).toBeGreaterThanOrEqual(4);
+    expect(w.estimatedSeconds).toBeLessThanOrEqual(MAX_SECONDS);
+  }
+});

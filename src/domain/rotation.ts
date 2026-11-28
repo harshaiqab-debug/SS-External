@@ -25,3 +25,8 @@ export function localDate(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
+
+/** How many times this day type has been completed: rotates the interchangeable exercises. */
+export function varietyFor(history: SessionLog[], dayType: DayType): number {
+  return history.filter((s) => s.completed && s.dayType === dayType).length;
+}

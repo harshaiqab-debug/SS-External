@@ -105,3 +105,10 @@ test('counts finished sets per exercise; skips and left sides do not count', () 
   t = step(t, { type: 'setDone' });
   expect(t.setsDone).toEqual([0, 1, 0]);
 });
+
+test('pause does not carry over into the next phase', () => {
+  const paused = step(startPlayer(w, new Set()), { type: 'pause' });
+  expect(step(paused, { type: 'skip' }).paused).toBe(false);
+  const workPaused = step(toFirstWork(), { type: 'pause' });
+  expect(step(workPaused, { type: 'setDone' }).paused).toBe(false);
+});

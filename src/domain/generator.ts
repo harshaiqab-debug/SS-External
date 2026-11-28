@@ -7,7 +7,7 @@ export const TARGET_SECONDS = 660;
 export const MAX_SECONDS = 900;
 export const WARMUP_SECONDS = 60;
 export const TRANSITION_SECONDS = 10;
-export const MIN_EXERCISES = 3;
+export const MIN_EXERCISES = 4;
 const SECONDS_PER_REP = { normal: 3, slow: 5 } as const;
 
 export function setWorkSeconds(e: PlannedExercise): number {

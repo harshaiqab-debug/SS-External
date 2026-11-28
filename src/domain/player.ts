@@ -36,6 +36,7 @@ function startWork(s: PlayerState, round: number, side: 'left' | 'right' | null 
   return {
     ...s,
     phase: 'work',
+    paused: false,
     round,
     side: side ?? (e.perSide ? 'left' : null),
     remaining: e.target.kind === 'time' ? e.target.seconds : null,
@@ -44,7 +45,7 @@ function startWork(s: PlayerState, round: number, side: 'left' | 'right' | null 
 
 function enterExercise(s: PlayerState, index: number): PlayerState {
   if (index >= s.workout.exercises.length) return { ...s, phase: 'done', remaining: null, side: null };
-  const next = { ...s, exerciseIndex: index, round: 1, side: null };
+  const next = { ...s, exerciseIndex: index, round: 1, side: null, paused: false };
   if (s.showIntroFor.has(s.workout.exercises[index].variationId)) return { ...next, phase: 'intro', remaining: null };
   return startWork(next, 1);
 }
@@ -55,7 +56,7 @@ function finishSide(s: PlayerState): PlayerState {
   s = { ...s, setsDone: s.setsDone.map((n, i) => (i === s.exerciseIndex ? n + 1 : n)) };
   const lastExercise = s.exerciseIndex === s.workout.exercises.length - 1;
   if (lastExercise && s.round >= e.rounds) return { ...s, phase: 'done', remaining: null, side: null };
-  return { ...s, phase: 'rest', remaining: e.restSeconds, side: null };
+  return { ...s, phase: 'rest', remaining: e.restSeconds, side: null, paused: false };
 }
 
 function endRest(s: PlayerState): PlayerState {

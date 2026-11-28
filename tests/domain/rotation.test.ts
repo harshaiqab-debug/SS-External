@@ -21,3 +21,11 @@ test('isDoneToday', () => {
 });
 test('localDate formats local calendar date', () =>
   expect(localDate(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05'));
+
+test('variety counts completed sessions of that day type', async () => {
+  const { varietyFor } = await import('../../src/domain/rotation');
+  const h = [log('2026-11-01', 'push'), log('2026-11-02', 'pull'), log('2026-11-03', 'legs'), log('2026-11-04', 'core'), log('2026-11-05', 'push'), log('2026-11-06', 'pull', false)];
+  expect(varietyFor(h, 'push')).toBe(2);
+  expect(varietyFor(h, 'pull')).toBe(1);
+  expect(varietyFor([], 'core')).toBe(0);
+});

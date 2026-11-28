@@ -1,4 +1,4 @@
-import { render, screen, within, cleanup } from '@testing-library/react';
+import { render, screen, within, cleanup, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../src/ui/App';
 import { defaultState, loadState, saveState } from '../../src/storage/store';
@@ -23,9 +23,12 @@ const stateWithCompleted = (date: string, dayType: DayType): AppState => ({
   history: [{ id: 'x', date, startedAt: 1, dayType, completed: true, exercises: [] }],
 });
 
+let clock = TODAY;
+beforeEach(() => { clock = TODAY; });
+
 function renderApp(state?: AppState) {
   if (state) saveState(state, mem);
-  return render(<App storage={mem} now={() => TODAY} />);
+  return render(<App storage={mem} now={() => clock} />);
 }
 
 const user = userEvent.setup();
@@ -129,4 +132,56 @@ test('intro explains the move; "How to do it" opens the steps during a set', asy
   await user.click(how);
   expect(how.closest('details')).toHaveAttribute('open');
   expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(3);
+});
+
+
+test('finishing logs the session even if Save is never tapped', async () => {
+  const { unmount } = renderApp();
+  await completeWorkout();
+  unmount();
+  expect(loadState(mem).history).toHaveLength(1);
+  expect(loadState(mem).history[0]).toMatchObject({ completed: true, dayType: 'push' });
+});
+
+test('a new day shows a new workout when the app comes back to the foreground', async () => {
+  renderApp(stateWithCompleted(today, 'push'));
+  expect(screen.queryByRole('button', { name: /start workout/i })).toBeNull();
+  clock = new Date(2026, 10, 29, 8, 0);
+  act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  expect(screen.getByRole('heading', { level: 1, name: /pull day/i })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /start workout/i })).toBeInTheDocument();
+});
+
+test('a session that crosses midnight is logged on the day it started', async () => {
+  clock = new Date(2026, 10, 28, 23, 58);
+  renderApp();
+  await user.click(start());
+  clock = new Date(2026, 10, 29, 0, 6);
+  for (let i = 0; i < 20 && !screen.queryByRole('button', { name: /save workout/i }); i++)
+    await user.click(screen.getByRole('button', { name: /^skip/i }));
+  await user.click(screen.getByRole('button', { name: /save workout/i }));
+  expect(loadState(mem).history[0].date).toBe('2026-11-28');
+});
+
+test('ending a workout before the wake lock arrives still releases it', async () => {
+  let resolve!: (v: { release: () => Promise<void> }) => void;
+  const release = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal('navigator', { ...navigator, wakeLock: { request: () => new Promise((r) => (resolve = r)) } });
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  renderApp();
+  await user.click(start());
+  await user.click(screen.getByRole('button', { name: /end workout/i }));
+  await act(async () => { resolve({ release }); });
+  expect(release).toHaveBeenCalled();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+test('a crash shows a recovery screen instead of a blank page', async () => {
+  const { ErrorBoundary } = await import('../../src/ui/ErrorBoundary');
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const Boom = () => { throw new Error('boom'); };
+  render(<ErrorBoundary><Boom /></ErrorBoundary>);
+  expect(screen.getByRole('alert')).toHaveTextContent(/something went wrong/i);
+  vi.restoreAllMocks();
 });

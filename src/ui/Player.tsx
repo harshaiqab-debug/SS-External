@@ -6,6 +6,9 @@ import type { Workout } from '../domain/types';
 import { beep, speak } from '../platform/audio';
 import { clock, targetText, variationName } from './format';
 
+/** never replay more than 15 minutes of missed time */
+const MAX_CATCH_UP_SECONDS = 900;
+
 interface PlayerProps {
   workout: Workout;
   intros: Set<string>;
@@ -17,15 +20,33 @@ interface PlayerProps {
 export function Player({ workout, intros, voice, onFinish, onQuit }: PlayerProps) {
   const [s, dispatch] = useReducer(step, undefined, () => startPlayer(workout, intros));
   const prev = useRef(s);
+  const finished = useRef(false);
   const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     scroller.current?.scrollTo?.({ top: 0 });
   }, [s.phase, s.exerciseIndex, s.round]);
 
+  // Count real seconds, not interval callbacks: iOS stops timers while the phone is
+  // locked or the app is in the background, so catch up from the clock instead.
+  const lastTick = useRef(Date.now());
   useEffect(() => {
-    const id = setInterval(() => dispatch({ type: 'tick' }), 1000);
-    return () => clearInterval(id);
+    const catchUp = () => {
+      const now = Date.now();
+      const elapsed = Math.floor((now - lastTick.current) / 1000);
+      if (elapsed <= 0) return;
+      lastTick.current += elapsed * 1000;
+      for (let i = 0; i < Math.min(elapsed, MAX_CATCH_UP_SECONDS); i++) dispatch({ type: 'tick' });
+    };
+    const onVisible = () => {
+      if (document.visibilityState !== 'hidden') catchUp();
+    };
+    const id = setInterval(catchUp, 250);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, []);
 
   useEffect(() => {
@@ -33,7 +54,10 @@ export function Player({ workout, intros, voice, onFinish, onQuit }: PlayerProps
     prev.current = s;
     if (cue.beep) beep(s.remaining !== null && s.remaining <= 3 && s.remaining > 0 ? 660 : 880);
     if (cue.say) speak(cue.say, voice);
-    if (s.phase === 'done') onFinish(s);
+    if (s.phase === 'done' && !finished.current) {
+      finished.current = true;
+      onFinish(s);
+    }
   }, [s, voice, onFinish]);
 
   const ex = workout.exercises[s.exerciseIndex];
