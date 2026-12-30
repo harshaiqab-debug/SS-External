@@ -73,6 +73,20 @@ const bridge = (top: boolean, rightLeg?: [number, number]) => {
   );
 };
 
+// Hinged at the hips with soft knees
+const bentOver = (over: Partial<Angles>) => standing({ torso: 28, neck: 34, ...legs(-60, -108), ...over });
+
+// Sitting on the edge of a flat bench, leaning over the knees
+const seatedLean = (over: Partial<Angles>) =>
+  place(a({ torso: 34, neck: 40, ...legs(-6, -92), ...over }), 'hip', [82, BENCH_TOP - 8]);
+
+// Far knee and hand on the bench, near foot on the floor with the knee bent
+const ROW_KNEE: Vec = [70, BENCH_TOP - 2];
+const oneArmRow = (over: Partial<Angles>) => {
+  const p = place(a({ torso: 19, neck: 22, hipL: -62, kneeL: 180, hipR: -70, kneeR: -110 }), 'kneeL', ROW_KNEE);
+  return { ...plantHands(p, [106, BENCH_TOP - 2]), ...over };
+};
+
 const DB: Prop = { kind: 'dumbbell-hands' };
 
 export const POSES: Record<string, ExerciseAnimation> = {
@@ -142,16 +156,23 @@ export const POSES: Record<string, ExerciseAnimation> = {
   },
 
   // Pull
+  'bent-over-row': {
+    keyPoses: [bentOver(arms(-90, -90)), bentOver(arms(-172, -92))],
+    props: [DB],
+    secondsPerCycle: 3, arrow: 'handR',
+  },
+  'seated-reverse-fly': {
+    keyPoses: [seatedLean(arms(-90, -90)), seatedLean({ shoulderR: -155, elbowR: -165, shoulderL: 12, elbowL: 22 })],
+    props: [{ kind: 'bench-flat', x: 30, w: 66 }, DB],
+    secondsPerCycle: 3, arrow: 'handR',
+  },
   'chest-supported-row': {
     keyPoses: [proneIncline(arms(-90, -90)), proneIncline(arms(-170, -95))],
     props: [{ kind: 'bench-incline', x: 70, angle: 38 }, DB],
     secondsPerCycle: 3, arrow: 'handR',
   },
   'one-arm-row': {
-    keyPoses: [
-      place(a({ torso: 15, neck: 15, shoulderL: -90, elbowL: -90, shoulderR: -88, elbowR: -90, hipL: -90, kneeL: 180, hipR: -100, kneeR: -90 }), 'kneeL', [70, BENCH_TOP - 2]),
-      place(a({ torso: 15, neck: 15, shoulderL: -90, elbowL: -90, shoulderR: -165, elbowR: -95, hipL: -90, kneeL: 180, hipR: -100, kneeR: -90 }), 'kneeL', [70, BENCH_TOP - 2]),
-    ],
+    keyPoses: [oneArmRow({ shoulderR: -88, elbowR: -90 }), oneArmRow({ shoulderR: -165, elbowR: -95 })],
     props: [{ kind: 'bench-flat', x: 25, w: 110 }, { kind: 'dumbbell-one' }],
     lacesDown: true,
     secondsPerCycle: 3, arrow: 'handR',

@@ -49,3 +49,16 @@ test('library has 20–30 variations', () => {
   expect(n).toBeGreaterThanOrEqual(20);
   expect(n).toBeLessThanOrEqual(30);
 });
+
+test('no scheduled workout asks you to lie face down on the incline bench', () => {
+  const scheduled = Object.values(DAY_SLOTS).flatMap((d) => d.slots.flat()).flatMap((id) => LADDERS[id].steps.map((x) => x.variationId));
+  expect(scheduled).not.toContain('chest-supported-row');
+  expect(scheduled).not.toContain('incline-reverse-fly');
+  expect(scheduled).toContain('bent-over-row');
+  expect(scheduled).toContain('seated-reverse-fly');
+});
+
+test('past workouts keep the names of retired exercises', () => {
+  expect(LADDERS['row'].steps[0].variationId).toBe('chest-supported-row');
+  expect(LADDERS['reverse-fly'].steps[0].variationId).toBe('incline-reverse-fly');
+});

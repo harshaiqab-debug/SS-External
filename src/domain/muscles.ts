@@ -56,8 +56,10 @@ export const MUSCLES: Record<string, MusclesWorked> = {
   'bench-dip': m(['triceps'], ['chest', 'shoulders']),
 
   // Pull
+  'bent-over-row': m(['upper-back', 'lats'], ['biceps', 'lower-back']),
   'chest-supported-row': m(['upper-back', 'lats'], ['biceps']),
   'one-arm-row': m(['lats', 'upper-back'], ['biceps']),
+  'seated-reverse-fly': m(['shoulders', 'upper-back']),
   'incline-reverse-fly': m(['shoulders', 'upper-back']),
   'db-curl': m(['biceps'], ['forearms']),
   'hammer-curl': m(['biceps', 'forearms']),

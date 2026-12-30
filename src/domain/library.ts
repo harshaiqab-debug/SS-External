@@ -27,8 +27,10 @@ export const VARIATIONS: Record<string, Variation> = Object.fromEntries(
     v('bench-dip', 'Bench dip', ['bench-flat', 'chair'], ['Hands on the bench edge, fingers forward', 'Lower until elbows are at 90°', 'Keep your back close to the bench']),
 
     // Pull
+    v('bent-over-row', 'Bent-over row', ['dumbbells'], ['Knees soft, hips back, back flat', 'Pull the dumbbells to your waist', 'Squeeze your shoulder blades']),
     v('chest-supported-row', 'Chest-supported row', ['bench-incline', 'dumbbells'], ['Lie face down on the incline bench', 'Pull elbows back past your ribs', 'Squeeze your shoulder blades']),
-    v('one-arm-row', 'One-arm dumbbell row', ['bench-flat', 'dumbbells'], ['One hand and knee on the bench, back flat', 'Pull the dumbbell to your hip'], true),
+    v('one-arm-row', 'One-arm dumbbell row', ['bench-flat', 'dumbbells'], ['One hand and knee on the bench, back flat', 'Standing knee soft, not locked', 'Pull the dumbbell to your hip'], true),
+    v('seated-reverse-fly', 'Seated reverse fly', ['bench-flat', 'dumbbells'], ['Sit on the edge of the bench, lean forward', 'Lift arms out wide with soft elbows', 'Move slowly, no swinging']),
     v('incline-reverse-fly', 'Incline reverse fly', ['bench-incline', 'dumbbells'], ['Lie face down on the incline bench', 'Lift arms out wide with soft elbows', 'Move slowly, no swinging']),
     v('db-curl', 'Dumbbell curl', ['dumbbells'], ['Elbows tucked at your sides', 'Lower all the way down slowly']),
     v('hammer-curl', 'Hammer curl', ['dumbbells'], ['Palms facing each other', 'Elbows stay still']),
@@ -83,15 +85,23 @@ export const LADDERS: Record<string, Ladder> = Object.fromEntries(
       reps('bench-dip', [10, 12], 'slow')),
 
     // Pull
+    ladder('bent-over-row', ['pull'],
+      reps('bent-over-row', [8, 10, 12]),
+      reps('bent-over-row', [10, 12], 'slow')),
+    ladder('seated-reverse-fly', ['pull'],
+      reps('seated-reverse-fly', [8, 10, 12]),
+      reps('seated-reverse-fly', [12], 'slow')),
+    // Retired: face down on the incline bench is hard to balance on a low bench.
+    // Not in DAY_SLOTS, but kept so past workouts still show what was done.
     ladder('row', ['pull'],
       reps('chest-supported-row', [8, 10, 12]),
       reps('chest-supported-row', [10, 12], 'slow')),
-    ladder('one-arm-row', ['pull'],
-      reps('one-arm-row', [8, 10, 12]),
-      reps('one-arm-row', [10, 12], 'slow')),
     ladder('reverse-fly', ['pull'],
       reps('incline-reverse-fly', [8, 10, 12]),
       reps('incline-reverse-fly', [12], 'slow')),
+    ladder('one-arm-row', ['pull'],
+      reps('one-arm-row', [8, 10, 12]),
+      reps('one-arm-row', [10, 12], 'slow')),
     ladder('curl', ['pull'],
       reps('db-curl', [8, 10, 12]),
       reps('db-curl', [10, 12], 'slow')),
@@ -127,7 +137,7 @@ export const LADDERS: Record<string, Ladder> = Object.fromEntries(
 
 export const DAY_SLOTS: Record<DayType, DaySlots> = {
   push: { dayType: 'push', slots: [['push-horizontal'], ['db-press', 'db-incline-press'], ['shoulder-press'], ['dips']] },
-  pull: { dayType: 'pull', slots: [['row'], ['one-arm-row'], ['reverse-fly'], ['curl', 'hammer-curl']] },
+  pull: { dayType: 'pull', slots: [['bent-over-row'], ['one-arm-row'], ['seated-reverse-fly'], ['curl', 'hammer-curl']] },
   legs: { dayType: 'legs', slots: [['squat'], ['hinge'], ['glute'], ['step-up']] },
   core: { dayType: 'core', slots: [['plank'], ['dead-bug', 'bird-dog'], ['side-plank'], ['russian-twist']] },
 };
