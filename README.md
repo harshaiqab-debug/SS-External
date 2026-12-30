@@ -37,5 +37,6 @@ npm run e2e -- --trace off   # offline/installability smoke test (Playwright), a
 
 Domain logic (exercise library, rotation, progression, workout generator,
 player) lives in `src/domain` with no browser dependencies. The animated figure
-is an SVG rig in `src/animation`; each exercise is a few key poses in
-`src/animation/poses.ts`, and the how-to text is in `src/domain/howto.ts`.
+is an SVG rig in `src/animation`: body shapes are in `anatomy.ts`, and each
+exercise is a few key poses in `poses.ts`. The muscles it lights up are listed in
+`src/domain/muscles.ts`, and the how-to text is in `src/domain/howto.ts`.

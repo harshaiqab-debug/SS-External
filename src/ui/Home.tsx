@@ -1,4 +1,6 @@
 import { Figure } from '../animation/Figure';
+import { BodyMap } from '../animation/BodyMap';
+import { muscleList, musclesFor } from '../domain/muscles';
 import type { Workout } from '../domain/types';
 import { DAY_FOCUS, DAY_LABEL, targetText, variationName } from './format';
 
@@ -21,6 +23,7 @@ interface HomeProps {
 export function Home(p: HomeProps) {
   const { workout } = p;
   const minutes = Math.max(1, Math.round(workout.estimatedSeconds / 60));
+  const worked = musclesFor(workout.exercises.map((e) => e.variationId));
   const rounds = workout.exercises[0]?.rounds ?? 2;
 
   return (
@@ -79,22 +82,32 @@ export function Home(p: HomeProps) {
             </button>
           </header>
 
-          <ol className="plan">
+          <ol className="plan" aria-label="Today’s exercises">
             {workout.exercises.map((e, i) => (
-              <li key={`${e.ladderId}-${i}`} className="plan-row">
-                <div className="plan-thumb">
-                  <Figure variationId={e.variationId} playing={false} decorative />
-                </div>
-                <div className="plan-text">
-                  <span className="plan-name">{variationName(e.variationId)}</span>
-                  <span className="plan-target">
-                    {e.rounds} × {targetText(e)}
-                    {e.tempo === 'slow' ? ', slow' : ''}
+              <li key={`${e.ladderId}-${i}`} className="plan-card">
+                <div className="plan-picture">
+                  <Figure variationId={e.variationId} playing decorative />
+                  <span className="plan-number" aria-hidden="true">
+                    {i + 1}
                   </span>
                 </div>
+                <span className="plan-name">{variationName(e.variationId)}</span>
+                <span className="plan-target">
+                  {e.rounds} × {targetText(e)}
+                  {e.tempo === 'slow' ? ', slow' : ''}
+                </span>
               </li>
             ))}
           </ol>
+
+          <section className="worked">
+            <BodyMap {...worked} />
+            <div>
+              <h2 className="worked-title">Muscles worked</h2>
+              <p className="worked-main">Mostly {muscleList(worked.main)}.</p>
+              {worked.helping.length > 0 && <p className="worked-helping">Also {muscleList(worked.helping)}.</p>}
+            </div>
+          </section>
         </>
       )}
 

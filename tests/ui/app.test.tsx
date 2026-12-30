@@ -380,3 +380,20 @@ test('the update banner never appears during a workout', async () => {
   act(() => pwaMock.opts?.onNeedRefresh?.());
   expect(screen.queryByText(/new version/i)).toBeNull();
 });
+
+test('home shows a picture for each exercise and the muscles worked today', () => {
+  renderApp();
+  const cards = within(screen.getByRole('list', { name: /today.s exercises/i })).getAllByRole('listitem');
+  expect(cards.length).toBeGreaterThanOrEqual(4);
+  cards.forEach((c) => expect(c.querySelector('svg')).not.toBeNull());
+  expect(screen.getByRole('img', { name: /chest/i })).toBeInTheDocument();
+});
+
+test('a new move shows start and finish pictures and its muscles', async () => {
+  renderApp();
+  await user.click(start());
+  await user.click(screen.getByRole('button', { name: /skip warm-up/i }));
+  expect(screen.getByText('Start')).toBeInTheDocument();
+  expect(screen.getByText('Finish')).toBeInTheDocument();
+  expect(screen.getByRole('img', { name: /muscles worked.*chest/i })).toBeInTheDocument();
+});

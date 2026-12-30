@@ -1,8 +1,10 @@
 import './figure.css';
 import { useEffect, useId, useRef, useState } from 'react';
 import { VARIATIONS } from '../domain/library';
-import { BENCH_TOP, FLOOR_Y, POSES, type BodyPart, type ExerciseAnimation, type Prop } from './poses';
-import { interpolatePose, joints, LEN, vec, type Pose, type Vec } from './rig';
+import { MUSCLES, type Muscle, type MusclesWorked } from '../domain/muscles';
+import { EAR, FOREARM, GLUTES, HEAD, NECK, PELVIS, SHIN, SHOE, SHORTS_LEG, SOLE, THIGH, TORSO, UPPER_ARM, type PartShape } from './anatomy';
+import { BENCH_TOP, FLOOR_Y, POSES, type ExerciseAnimation, type Prop } from './poses';
+import { interpolatePose, joints, vec, type Pose, type Vec } from './rig';
 
 interface FigureProps {
   variationId: string;
@@ -40,16 +42,26 @@ function usePrefersReducedMotion(): boolean {
 
 const add = (a: Vec, b: Vec): Vec => [a[0] + b[0], a[1] + b[1]];
 
-/** stroke widths, in viewBox units */
-const W = { torso: 21, neck: 8, upperArm: 11, forearm: 9, thigh: 15, shin: 11, foot: 7 } as const;
-const FOOT_LEN = 12;
+/** the floor line: shoes and mats sit just below the ankle joint */
+const GROUND = FLOOR_Y + 5;
+/** the far arm and leg sit slightly up and forward, so both sides can be seen */
+const FAR_OFFSET: Vec = [4, -3];
+const DUMBBELL_ANGLE = -8;
+
+const FOOT_LEN = 14;
+
+type Tone = 'near' | 'far';
 
 function Dumbbell({ at }: { at: Vec }) {
   return (
-    <g className="fig-dumbbell" data-prop="dumbbell">
-      <rect className="db-handle" x={at[0] - 9} y={at[1] - 2} width={18} height={4} rx={2} />
-      <rect className="db-plate" x={at[0] - 12} y={at[1] - 8} width={6} height={16} rx={2} />
-      <rect className="db-plate" x={at[0] + 6} y={at[1] - 8} width={6} height={16} rx={2} />
+    <g className="fig-dumbbell" data-prop="dumbbell" transform={`translate(${at[0]} ${at[1]}) rotate(${DUMBBELL_ANGLE})`}>
+      <rect className="db-handle" x={-9} y={-2} width={18} height={4} rx={1.5} />
+      {[-17, 8].map((x) => (
+        <g key={x}>
+          <rect className="db-plate" x={x} y={-8.5} width={9} height={17} rx={2.6} />
+          <rect className="db-shine" x={x + 1.6} y={-6.5} width={1.8} height={13} rx={0.9} />
+        </g>
+      ))}
     </g>
   );
 }
@@ -57,15 +69,15 @@ function Dumbbell({ at }: { at: Vec }) {
 function Furniture({ prop }: { prop: Prop }) {
   const x = prop.x ?? 60;
   const w = prop.w ?? 80;
-  const legH = FLOOR_Y - BENCH_TOP - 9;
+  const legH = GROUND - BENCH_TOP - 9;
   switch (prop.kind) {
     case 'bench-flat':
       return (
         <g className="fig-prop" data-prop="bench">
           <rect className="frame" x={x + 8} y={BENCH_TOP + 8} width={4} height={legH} />
           <rect className="frame" x={x + w - 12} y={BENCH_TOP + 8} width={4} height={legH} />
-          <rect className="frame" x={x + 2} y={FLOOR_Y - 4} width={16} height={4} rx={2} />
-          <rect className="frame" x={x + w - 18} y={FLOOR_Y - 4} width={16} height={4} rx={2} />
+          <rect className="frame" x={x + 2} y={GROUND - 4} width={16} height={4} rx={2} />
+          <rect className="frame" x={x + w - 18} y={GROUND - 4} width={16} height={4} rx={2} />
           <rect className="pad" x={x} y={BENCH_TOP} width={w} height={10} rx={4} />
         </g>
       );
@@ -78,8 +90,8 @@ function Furniture({ prop }: { prop: Prop }) {
       return (
         <g className="fig-prop" data-prop="bench">
           <rect className="frame" x={seatX + 16} y={BENCH_TOP + 8} width={4} height={legH} />
-          <rect className="frame" x={seatX + 6} y={FLOOR_Y - 4} width={24} height={4} rx={2} />
-          <line className="frame-line" x1={x} y1={BENCH_TOP + 6} x2={(x + x2) / 2} y2={FLOOR_Y - 2} />
+          <rect className="frame" x={seatX + 6} y={GROUND - 4} width={24} height={4} rx={2} />
+          <line className="frame-line" x1={x} y1={BENCH_TOP + 6} x2={(x + x2) / 2} y2={GROUND - 2} />
           <rect className="pad" x={seatX} y={BENCH_TOP} width={36} height={10} rx={4} />
           <line className="pad-line" x1={x} y1={BENCH_TOP + 4} x2={x2} y2={y2} />
         </g>
@@ -88,8 +100,8 @@ function Furniture({ prop }: { prop: Prop }) {
     case 'chair':
       return (
         <g className="fig-prop" data-prop="chair">
-          <rect className="frame" x={x} y={BENCH_TOP - 40} width={4} height={FLOOR_Y - BENCH_TOP + 40} />
-          <rect className="frame" x={x + 36} y={BENCH_TOP} width={4} height={FLOOR_Y - BENCH_TOP} />
+          <rect className="frame" x={x} y={BENCH_TOP - 40} width={4} height={GROUND - BENCH_TOP + 40} />
+          <rect className="frame" x={x + 36} y={BENCH_TOP} width={4} height={GROUND - BENCH_TOP} />
           <rect className="pad" x={x} y={BENCH_TOP} width={40} height={6} rx={2} />
         </g>
       );
@@ -98,78 +110,157 @@ function Furniture({ prop }: { prop: Prop }) {
   }
 }
 
-interface Limb {
-  part: string;
-  generic: BodyPart | 'foot';
-  a: Vec;
-  b: Vec;
-  w: number;
+/** Muscles to light up on one frame, with the gradient ids shared by its parts. */
+interface Paint {
+  uid: string;
+  main: Muscle[];
+  helping: Muscle[];
 }
 
-function limbs(p: Pose, side: 'L' | 'R'): Limb[] {
+function MuscleShape({ d, muscle, paint, tone }: { d: string; muscle: Muscle; paint: Paint; tone: Tone }) {
+  const main = paint.main.includes(muscle);
+  if (!main && !paint.helping.includes(muscle)) return null;
+  return (
+    <g data-highlight={muscle} className={`fig-muscle ${main ? 'main' : 'helping'} ${tone}`}>
+      <path className="glow" d={d} />
+      <path className="fill" d={d} />
+    </g>
+  );
+}
+
+/** Places a part's own frame on the body: origin at `at`, x axis along `angle`. */
+const frameAt = (at: Vec, angle: number) => `translate(${at[0]} ${at[1]}) rotate(${-angle})`;
+
+function Part({ name, shape, at, angle, tone, paint }: { name: string; shape: PartShape; at: Vec; angle: number; tone: Tone; paint: Paint }) {
+  return (
+    <g data-part={name} transform={frameAt(at, angle)}>
+      <path className="fig-skin" d={shape.outline} fill={`url(#${paint.uid}-${tone}-${shape.half})`} />
+      {shape.lines && <path className="fig-line" d={shape.lines} />}
+      {(Object.entries(shape.muscles) as [Muscle, string][]).map(([m, d]) => (
+        <MuscleShape key={m} d={d} muscle={m} paint={paint} tone={tone} />
+      ))}
+    </g>
+  );
+}
+
+/** Feet point forward from the shin, lie flat when standing on the floor, and never go through it. */
+export function footAngle(ankle: Vec, shin: number): number {
+  const free = shin + 90;
+  // flat on the floor; from 30° to 40° the toes lift smoothly on to the heel
+  if (ankle[1] >= FLOOR_Y - 4 && free > -45 && free < 40) return free > 30 ? (free * (free - 30)) / 10 : 0;
+  let turn = 90;
+  while (turn > 0 && add(ankle, vec(shin + turn, FOOT_LEN))[1] > FLOOR_Y + 2) turn -= 5;
+  return shin + turn;
+}
+
+function Leg({ p, side, tone, paint, lacesDown }: { p: Pose; side: 'L' | 'R'; tone: Tone; paint: Paint; lacesDown?: boolean }) {
   const j = joints(p);
-  const elbow = side === 'L' ? j.elbowL : j.elbowR;
-  const hand = side === 'L' ? j.handL : j.handR;
-  const knee = side === 'L' ? j.kneeL : j.kneeR;
-  const ankle = side === 'L' ? j.ankleL : j.ankleR;
-  const shinAngle = side === 'L' ? p.kneeL : p.kneeR;
-  const toe = add(ankle, vec(shinAngle + 90, FOOT_LEN));
-  return [
-    { part: `thigh${side}`, generic: 'thigh', a: j.hip, b: knee, w: W.thigh },
-    { part: `shin${side}`, generic: 'shin', a: knee, b: ankle, w: W.shin },
-    { part: `foot${side}`, generic: 'foot', a: ankle, b: toe, w: W.foot },
-    { part: `upperArm${side}`, generic: 'upperArm', a: j.shoulder, b: elbow, w: W.upperArm },
-    { part: `forearm${side}`, generic: 'forearm', a: elbow, b: hand, w: W.forearm },
-  ];
-}
-
-function LimbLines({ items, cls, highlight }: { items: Limb[]; cls: string; highlight: BodyPart[] }) {
+  const [thigh, shin] = side === 'L' ? [p.hipL, p.kneeL] : [p.hipR, p.kneeR];
+  const [knee, ankle] = side === 'L' ? [j.kneeL, j.ankleL] : [j.kneeR, j.ankleR];
   return (
     <>
-      {items.map((l) => (
-        <line key={l.part} data-part={l.part} className={cls} x1={l.a[0]} y1={l.a[1]} x2={l.b[0]} y2={l.b[1]} strokeWidth={l.w} />
-      ))}
-      {items
-        .filter((l) => l.generic !== 'foot' && highlight.includes(l.generic))
-        .map((l) => (
-          <line
-            key={`hl-${l.part}`}
-            data-highlight={l.part}
-            className={`${cls}-muscle`}
-            x1={l.a[0]}
-            y1={l.a[1]}
-            x2={l.b[0]}
-            y2={l.b[1]}
-            strokeWidth={Math.max(3, l.w - 6)}
-          />
-        ))}
+      <g data-part={`foot${side}`} transform={frameAt(ankle, lacesDown ? shin : footAngle(ankle, shin))}>
+        <path className={`fig-shoe ${tone}`} d={SHOE} />
+        <path className="fig-sole" d={SOLE} />
+      </g>
+      <Part name={`shin${side}`} shape={SHIN} at={knee} angle={shin} tone={tone} paint={paint} />
+      <Part name={`thigh${side}`} shape={THIGH} at={j.hip} angle={thigh} tone={tone} paint={paint} />
+      <g transform={frameAt(j.hip, thigh)}>
+        <path className={`fig-shorts ${tone}`} d={SHORTS_LEG} />
+        <MuscleShape d={GLUTES} muscle="glutes" paint={paint} tone={tone} />
+      </g>
     </>
   );
 }
 
-function Arrow({ anim, id }: { anim: ExerciseAnimation; id: string }) {
+function Arm({ p, side, tone, paint }: { p: Pose; side: 'L' | 'R'; tone: Tone; paint: Paint }) {
+  const j = joints(p);
+  const [upper, fore] = side === 'L' ? [p.shoulderL, p.elbowL] : [p.shoulderR, p.elbowR];
+  const [elbow, hand] = side === 'L' ? [j.elbowL, j.handL] : [j.elbowR, j.handR];
+  return (
+    <>
+      <Part name={`forearm${side}`} shape={FOREARM} at={elbow} angle={fore} tone={tone} paint={paint} />
+      <Part name={`upperArm${side}`} shape={UPPER_ARM} at={j.shoulder} angle={upper} tone={tone} paint={paint} />
+      <circle className={`fig-hand ${tone}`} cx={hand[0]} cy={hand[1]} r={4.4} />
+    </>
+  );
+}
+
+/** Rounded shading across each part: dark edges, light centre. */
+function Shading({ uid }: { uid: string }) {
+  const halves = [...new Set([TORSO, UPPER_ARM, FOREARM, THIGH, SHIN].map((s) => s.half))];
+  return (
+    <defs>
+      {(['near', 'far'] as const).flatMap((tone) =>
+        halves.map((h) => (
+          <linearGradient key={`${tone}${h}`} id={`${uid}-${tone}-${h}`} gradientUnits="userSpaceOnUse" x1={0} y1={-h} x2={0} y2={h}>
+            <stop offset="0" className={`skin-edge ${tone}`} />
+            <stop offset="0.42" className={`skin-mid ${tone}`} />
+            <stop offset="1" className={`skin-edge ${tone}`} />
+          </linearGradient>
+        )),
+      )}
+    </defs>
+  );
+}
+
+interface Line {
+  from: Vec;
+  to: Vec;
+}
+
+/** The two-way movement arrow, beside the path of the moving joint so it doesn't sit on the body. */
+function arrowLine(anim: ExerciseAnimation): Line | null {
   if (!anim.arrow) return null;
-  const from = joints(anim.keyPoses[0])[anim.arrow];
+  const j0 = joints(anim.keyPoses[0]);
+  const from = j0[anim.arrow];
   const to = joints(anim.keyPoses[anim.keyPoses.length - 1])[anim.arrow];
   const dx = to[0] - from[0];
   const dy = to[1] - from[1];
   const len = Math.hypot(dx, dy);
   if (len < 10) return null;
-  // offset the arrow sideways, away from the body's centre, so it doesn't sit on a limb
-  const j0 = joints(anim.keyPoses[0]);
   const centre: Vec = [(j0.hip[0] + j0.shoulder[0]) / 2, (j0.hip[1] + j0.shoulder[1]) / 2];
   let n: Vec = [-dy / len, dx / len];
   const mid: Vec = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
   if ((mid[0] - centre[0]) * n[0] + (mid[1] - centre[1]) * n[1] < 0) n = [-n[0], -n[1]];
-  const off = 18;
-  const shrink = Math.min(6, len / 4);
-  const ux = dx / len;
-  const uy = dy / len;
-  const clamp = (v: number) => Math.max(4, Math.min(196, v));
-  const x1 = clamp(from[0] + n[0] * off + ux * shrink);
-  const y1 = clamp(from[1] + n[1] * off + uy * shrink);
-  const x2 = clamp(to[0] + n[0] * off - ux * shrink);
-  const y2 = clamp(to[1] + n[1] * off - uy * shrink);
+  // squats: the space behind the hips is clear, in front are the knees
+  if (anim.arrow === 'hip' && anim.keyPoses[0].torso === 90 && dy > 0 && n[0] > 0) n = [-n[0], -n[1]];
+  const off = anim.arrow.startsWith('hand') ? 24 : 34;
+  const shift: Vec = [n[0] * off, n[1] * off];
+  return { from: add(from, shift), to: add(to, shift) };
+}
+
+/** Square crop [x, y, size] around the whole movement and its equipment, so the body fills the picture. */
+export function viewBoxFor(anim: ExerciseAnimation): [number, number, number] {
+  const boxes: [number, number, number, number][] = [];
+  const around = ([x, y]: Vec, r: number) => boxes.push([x - r, y - r, x + r, y + r]);
+  const holds = anim.props.some((p) => p.kind.startsWith('dumbbell'));
+  for (const pose of anim.keyPoses) {
+    const j = joints(pose);
+    around(j.head, 15);
+    around(j.hip, 14);
+    [j.kneeL, j.kneeR, j.elbowL, j.elbowR].forEach((v) => around(v, 9));
+    [j.ankleL, j.ankleR].forEach((v) => around(v, 17));
+    [j.handL, j.handR].forEach((v) => around(v, holds ? 22 : 9));
+  }
+  for (const p of anim.props) if (p.kind.startsWith('bench')) boxes.push([(p.x ?? 60) - (p.kind === 'bench-incline' && (p.angle ?? 45) < 90 ? 36 : 0), BENCH_TOP, (p.x ?? 60) + (p.w ?? 40), GROUND]);
+  const arrow = arrowLine(anim);
+  if (arrow) [arrow.from, arrow.to].forEach((v) => around(v, 6));
+  const x1 = Math.min(...boxes.map((b) => b[0]));
+  const y1 = Math.min(...boxes.map((b) => b[1]));
+  const x2 = Math.max(...boxes.map((b) => b[2]));
+  const height = GROUND + 10 - y1;
+  const size = Math.max(x2 - x1 + 10, height, 140);
+  // low, wide moves: lift the floor a little so the body isn't stuck to the bottom edge
+  const bottom = GROUND + 10 + (size - height) * 0.35;
+  return [(x1 + x2 - size) / 2, bottom - size, size];
+}
+
+const VIEW_BOX = new Map(Object.values(POSES).map((anim) => [anim, viewBoxFor(anim)]));
+
+function Arrow({ anim, id }: { anim: ExerciseAnimation; id: string }) {
+  const line = arrowLine(anim);
+  if (!line) return null;
   return (
     <g data-arrow={anim.arrow} className="fig-arrow">
       <defs>
@@ -177,60 +268,68 @@ function Arrow({ anim, id }: { anim: ExerciseAnimation; id: string }) {
           <path d="M0,0 L10,5 L0,10 z" />
         </marker>
       </defs>
-      <line x1={x1} y1={y1} x2={x2} y2={y2} markerStart={`url(#${id})`} markerEnd={`url(#${id})`} />
+      <line x1={line.from[0]} y1={line.from[1]} x2={line.to[0]} y2={line.to[1]} markerStart={`url(#${id})`} markerEnd={`url(#${id})`} />
     </g>
   );
 }
 
-function Frame({ pose, anim, title, showArrow }: { pose: Pose; anim: ExerciseAnimation; title?: string; showArrow: boolean }) {
-  const arrowId = useId().replace(/:/g, '');
+function Frame({ pose, anim, muscles, title, showArrow }: { pose: Pose; anim: ExerciseAnimation; muscles?: MusclesWorked; title?: string; showArrow: boolean }) {
+  const uid = useId().replace(/:/g, '');
+  const [x, y, size] = VIEW_BOX.get(anim) ?? viewBoxFor(anim);
   const j = joints(pose);
-  const facing = pose.neck - 90;
-  const eye = add(add(j.head, vec(facing, 5)), vec(pose.neck, 2));
   const groundX = (j.ankleL[0] + j.ankleR[0] + j.hip[0]) / 3;
-  const hl = anim.highlight;
+  const paint: Paint = { uid, main: muscles?.main ?? [], helping: muscles?.helping ?? [] };
+  const bothHands = anim.props.some((p) => p.kind === 'dumbbell-hands');
 
   return (
-    <svg viewBox="0 0 200 200" className="figure-svg" {...(title ? { role: 'img' } : { 'aria-hidden': true })}>
+    <svg viewBox={`${x} ${y} ${size} ${size}`} className="figure-svg" {...(title ? { role: 'img' } : { 'aria-hidden': true })}>
       {title && <title>{title}</title>}
-      <rect className="fig-carpet" x={0} y={FLOOR_Y} width={200} height={200 - FLOOR_Y} />
-      <line className="fig-floor" x1={0} y1={FLOOR_Y} x2={200} y2={FLOOR_Y} />
-      <ellipse className="fig-shadow" cx={groundX} cy={FLOOR_Y + 1} rx={42} ry={4} />
+      <Shading uid={uid} />
+      <rect className="fig-ground" x={x} y={GROUND} width={size} height={y + size - GROUND} />
+      <ellipse className="fig-shadow" cx={groundX} cy={GROUND + 1} rx={48} ry={3.5} />
       {anim.props.map((p, i) => (
         <Furniture key={i} prop={p} />
       ))}
 
-      <LimbLines items={limbs(pose, 'L')} cls="fig-far" highlight={hl} />
+      <g transform={`translate(${FAR_OFFSET[0]} ${FAR_OFFSET[1]})`}>
+        <Leg p={pose} side="L" tone="far" paint={paint} lacesDown={anim.lacesDown} />
+        <Arm p={pose} side="L" tone="far" paint={paint} />
+        {bothHands && <Dumbbell at={j.handL} />}
+      </g>
 
-      <line data-part="torso" className="fig-body" x1={j.hip[0]} y1={j.hip[1]} x2={j.shoulder[0]} y2={j.shoulder[1]} strokeWidth={W.torso} />
-      {hl.includes('torso') && (
-        <line
-          data-highlight="torso"
-          className="fig-body-muscle"
-          x1={j.hip[0] + (j.shoulder[0] - j.hip[0]) * 0.25}
-          y1={j.hip[1] + (j.shoulder[1] - j.hip[1]) * 0.25}
-          x2={j.shoulder[0] + (j.hip[0] - j.shoulder[0]) * 0.12}
-          y2={j.shoulder[1] + (j.hip[1] - j.shoulder[1]) * 0.12}
-          strokeWidth={W.torso - 9}
-        />
-      )}
-      <line data-part="neck" className="fig-body" x1={j.shoulder[0]} y1={j.shoulder[1]} x2={j.neckTop[0]} y2={j.neckTop[1]} strokeWidth={W.neck} />
-      <circle className="fig-head" cx={j.head[0]} cy={j.head[1]} r={LEN.headR + 1.5} />
-      <circle className="fig-eye" cx={eye[0]} cy={eye[1]} r={1.8} />
+      <g data-part="neck" transform={frameAt(j.shoulder, pose.neck)}>
+        <path className="fig-skin" d={NECK} fill={`url(#${uid}-near-${UPPER_ARM.half})`} />
+        <path className="fig-skin" d={HEAD} fill={`url(#${uid}-near-${THIGH.half})`} />
+        <path className="fig-line" d={EAR} />
+      </g>
+      <Part name="torso" shape={TORSO} at={j.hip} angle={pose.torso} tone="near" paint={paint} />
+      <path className="fig-shorts near" d={PELVIS} transform={frameAt(j.hip, pose.torso)} />
 
-      <LimbLines items={limbs(pose, 'R')} cls="fig-near" highlight={hl} />
-      <circle className="fig-near-hand" cx={j.handR[0]} cy={j.handR[1]} r={4.5} />
+      <Leg p={pose} side="R" tone="near" paint={paint} />
+      <Arm p={pose} side="R" tone="near" paint={paint} />
+      {(bothHands || anim.props.some((p) => p.kind === 'dumbbell-one')) && <Dumbbell at={j.handR} />}
 
-      {anim.props.some((p) => p.kind === 'dumbbell-hands') && (
-        <>
-          <Dumbbell at={j.handL} />
-          <Dumbbell at={j.handR} />
-        </>
-      )}
-      {anim.props.some((p) => p.kind === 'dumbbell-one') && <Dumbbell at={j.handR} />}
-
-      {showArrow && <Arrow anim={anim} id={`arrow-${arrowId}`} />}
+      {showArrow && <Arrow anim={anim} id={`arrow-${uid}`} />}
     </svg>
+  );
+}
+
+/** Still pictures of the first and last position. Holds have only one position, so they get none. */
+export function FigureSteps({ variationId }: { variationId: string }) {
+  const anim = POSES[variationId];
+  if (!anim?.arrow) return null;
+  const poses = [anim.keyPoses[0], anim.keyPoses[anim.keyPoses.length - 1]];
+  return (
+    <div className="figure-steps">
+      {poses.map((pose, i) => (
+        <figure key={i}>
+          <div className="figure">
+            <Frame pose={pose} anim={anim} muscles={MUSCLES[variationId]} showArrow={false} />
+          </div>
+          <figcaption>{i === 0 ? 'Start' : 'Finish'}</figcaption>
+        </figure>
+      ))}
+    </div>
   );
 }
 
@@ -260,15 +359,15 @@ export function Figure({ variationId, playing, size, decorative = false }: Figur
     const last = anim.keyPoses[anim.keyPoses.length - 1];
     return (
       <div className="figure figure-pair" style={style}>
-        <Frame pose={anim.keyPoses[0]} anim={anim} title={title && `${title} – start`} showArrow />
-        <Frame pose={last} anim={anim} title={title && `${title} – end`} showArrow={false} />
+        <Frame pose={anim.keyPoses[0]} anim={anim} muscles={MUSCLES[variationId]} title={title && `${title} – start`} showArrow />
+        <Frame pose={last} anim={anim} muscles={MUSCLES[variationId]} title={title && `${title} – end`} showArrow={false} />
       </div>
     );
   }
 
   return (
     <div className="figure" style={style}>
-      <Frame pose={poseAt(anim.keyPoses, phase)} anim={anim} title={title} showArrow={!decorative} />
+      <Frame pose={poseAt(anim.keyPoses, phase)} anim={anim} muscles={MUSCLES[variationId]} title={title} showArrow={!decorative} />
     </div>
   );
 }

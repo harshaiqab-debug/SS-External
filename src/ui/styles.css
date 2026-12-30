@@ -38,18 +38,7 @@
   --plate-red: #9e2b25;
   --rest-bg: #1f2b4d;
 
-  --figure: #33241b;
-  --figure-far: #6b5a52;
-  --prop: #c9d6f0;
-  --floor: #4a321f;
   --accent: #f6d125;
-  --muscle: #f6d125;
-  --muscle-far: #d9b84a;
-  --arrow: #1f2b4d;
-  --carpet: #5a3e2b;
-  --pad: #1f2b4d;
-  --frame: #c9d6f0;
-  --iron: #1f2b4d;
 
   --font-display: 'Manrope Variable', 'Manrope', system-ui, sans-serif;
   --font-body: 'Manrope Variable', 'Manrope', system-ui, sans-serif;
@@ -78,14 +67,6 @@
     --line: rgba(255, 255, 255, 0.16);
     --plate-green: #c99a6e;
     --rest-bg: #0d1428;
-    --figure: #f4efe9;
-    --figure-far: #8c97b3;
-    --carpet: #3b2a1e;
-    --floor: #5a3e2b;
-    --pad: #4a6aa8;
-    --frame: #4a5a80;
-    --iron: #f4efe9;
-    --arrow: #f6d125;
     --track: rgba(255, 255, 255, 0.16);
     --hatch: rgba(255, 255, 255, 0.45);
     --bar-fill: #c99a6e;
@@ -110,14 +91,6 @@
   --line: rgba(255, 255, 255, 0.16);
   --plate-green: #c99a6e;
   --rest-bg: #0d1428;
-  --figure: #f4efe9;
-  --figure-far: #8c97b3;
-  --carpet: #3b2a1e;
-  --floor: #5a3e2b;
-  --pad: #4a6aa8;
-  --frame: #4a5a80;
-  --iron: #f4efe9;
-  --arrow: #f6d125;
   --track: rgba(255, 255, 255, 0.16);
   --hatch: rgba(255, 255, 255, 0.45);
   --bar-fill: #c99a6e;
@@ -252,22 +225,58 @@ input {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4) var(--space-3);
 }
-.plan-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--line);
-}
-.plan-thumb {
-  width: 64px;
-  flex: none;
-}
-.plan-text {
+.plan-card {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+}
+.plan-picture {
+  position: relative;
+  margin-bottom: var(--space-2);
+}
+.plan-number {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--pineapple);
+  color: var(--plate-yellow-ink);
+  font-weight: 800;
+  font-size: 16px;
+}
+.worked {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: var(--space-4);
+  margin: var(--space-5) 0;
+  padding: var(--space-4);
+  border-radius: 22px;
+  background: var(--denim-night);
+  color: var(--on-night);
+}
+.worked p {
+  margin: var(--space-2) 0 0;
+}
+.worked-title {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.worked-main {
+  font-weight: 700;
+}
+.worked-helping {
+  color: var(--on-night-soft);
 }
 .plan-name {
   font-weight: 600;
@@ -352,8 +361,8 @@ input {
   display: flex;
   flex-direction: column;
 }
-.stage .figure {
-  width: min(100%, 31dvh);
+.stage > .figure {
+  width: min(100%, 38dvh);
   margin: 0 auto;
 }
 .stage-title {
@@ -395,8 +404,19 @@ input {
 .howto-body p {
   margin: 0;
 }
-.howto-muscles strong {
-  color: var(--muscle);
+.howto-worked {
+  display: grid;
+  grid-template-columns: 1fr 120px;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: 18px;
+  background: var(--denim-night);
+  color: var(--on-night);
+}
+.howto-worked .howto-muscles strong {
+  color: var(--on-night);
 }
 .howto-steps {
   margin: var(--space-3) 0;
@@ -467,7 +487,7 @@ input {
   margin: 0;
 }
 .up-next-thumb {
-  width: 84px;
+  width: 128px;
   flex: none;
 }
 
@@ -702,9 +722,8 @@ input {
   color: var(--ink-soft);
 }
 
-/* frosted cards: plan list, settings, feedback, how-to, stats */
+/* frosted cards: settings, feedback, how-to, stats */
 .card,
-.plan,
 .setting,
 .install-hint,
 .howto,
@@ -717,12 +736,6 @@ input {
 }
 .card {
   padding: var(--space-4);
-}
-.plan {
-  padding: var(--space-1) var(--space-3);
-}
-.plan-row:last-child {
-  border-bottom: 0;
 }
 .setting {
   padding: var(--space-4);
@@ -852,8 +865,7 @@ input {
   color: var(--pineapple);
   font-size: min(34vw, 20dvh, 150px);
 }
-.phase-rest .up-next-thumb {
-  background: var(--surface);
+.up-next-thumb .figure {
   border-radius: 16px;
 }
 .howto-muscles strong {
@@ -865,9 +877,8 @@ input {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--pineapple);
+  background: #ff6a2b;
   margin-right: 6px;
-  box-shadow: 0 0 0 1.5px var(--carob);
 }
 .howto-mistake {
   background: rgba(255, 255, 255, 0.35);
