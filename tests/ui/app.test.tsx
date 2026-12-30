@@ -397,3 +397,30 @@ test('a new move shows start and finish pictures and its muscles', async () => {
   expect(screen.getByText('Finish')).toBeInTheDocument();
   expect(screen.getByRole('img', { name: /muscles worked.*chest/i })).toBeInTheDocument();
 });
+
+test('after today’s session the next workout can be seen and opened early', async () => {
+  renderApp(stateWithCompleted(today, 'push'));
+  const cards = within(screen.getByRole('list', { name: /tomorrow.s exercises/i })).getAllByRole('listitem');
+  expect(cards.length).toBeGreaterThanOrEqual(4);
+  await user.click(screen.getByRole('button', { name: /do it now/i }));
+  expect(screen.getByRole('heading', { name: /warm-up/i })).toBeInTheDocument();
+});
+
+test('looking at an extra workout and ending it saves nothing', async () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  renderApp(stateWithCompleted(today, 'push'));
+  await user.click(screen.getByRole('button', { name: /do it now/i }));
+  await user.click(screen.getByRole('button', { name: /end workout/i }));
+  expect(loadState(mem).history).toHaveLength(1);
+  expect(screen.getByText(/done for today/i)).toBeInTheDocument();
+  vi.restoreAllMocks();
+});
+
+test('finishing an extra workout logs it as a second one today', async () => {
+  renderApp(stateWithCompleted(today, 'push'));
+  await user.click(screen.getByRole('button', { name: /do it now/i }));
+  await skipToEnd();
+  await user.click(screen.getByRole('button', { name: /save workout/i }));
+  expect(loadState(mem).history.map((h) => [h.date, h.dayType])).toEqual([[today, 'push'], [today, 'pull']]);
+  expect(screen.getByText(/tomorrow: leg day/i)).toBeInTheDocument();
+});

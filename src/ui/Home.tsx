@@ -65,51 +65,49 @@ export function Home(p: HomeProps) {
           <p className="muted">Rest up. Your next workout will be ready here tomorrow.</p>
         </header>
       ) : (
-        <>
-          <header className="home-head">
-            <h1 className="display">{DAY_LABEL[workout.dayType]}</h1>
-            <p className="lede">
-              {DAY_FOCUS[workout.dayType]}. About {minutes} minutes, {rounds} rounds of each.
-            </p>
-            <button
-              className={`chip${p.extended ? ' on' : ''}`}
-              aria-pressed={p.extended}
-              disabled={!p.extendable && !p.extended}
-              title={p.extendable || p.extended ? undefined : 'No room to extend today'}
-              onClick={p.onToggleExtend}
-            >
-              +5 min
-            </button>
-          </header>
-
-          <ol className="plan" aria-label="Today’s exercises">
-            {workout.exercises.map((e, i) => (
-              <li key={`${e.ladderId}-${i}`} className="plan-card">
-                <div className="plan-picture">
-                  <Figure variationId={e.variationId} playing decorative />
-                  <span className="plan-number" aria-hidden="true">
-                    {i + 1}
-                  </span>
-                </div>
-                <span className="plan-name">{variationName(e.variationId)}</span>
-                <span className="plan-target">
-                  {e.rounds} × {targetText(e)}
-                  {e.tempo === 'slow' ? ', slow' : ''}
-                </span>
-              </li>
-            ))}
-          </ol>
-
-          <section className="worked">
-            <BodyMap {...worked} />
-            <div>
-              <h2 className="worked-title">Muscles worked</h2>
-              <p className="worked-main">Mostly {muscleList(worked.main)}.</p>
-              {worked.helping.length > 0 && <p className="worked-helping">Also {muscleList(worked.helping)}.</p>}
-            </div>
-          </section>
-        </>
+        <header className="home-head">
+          <h1 className="display">{DAY_LABEL[workout.dayType]}</h1>
+          <p className="lede">
+            {DAY_FOCUS[workout.dayType]}. About {minutes} minutes, {rounds} rounds of each.
+          </p>
+          <button
+            className={`chip${p.extended ? ' on' : ''}`}
+            aria-pressed={p.extended}
+            disabled={!p.extendable && !p.extended}
+            title={p.extendable || p.extended ? undefined : 'No room to extend today'}
+            onClick={p.onToggleExtend}
+          >
+            +5 min
+          </button>
+        </header>
       )}
+
+      <ol className="plan" aria-label={p.doneToday ? 'Tomorrow’s exercises' : 'Today’s exercises'}>
+        {workout.exercises.map((e, i) => (
+          <li key={`${e.ladderId}-${i}`} className="plan-card">
+            <div className="plan-picture">
+              <Figure variationId={e.variationId} playing decorative />
+              <span className="plan-number" aria-hidden="true">
+                {i + 1}
+              </span>
+            </div>
+            <span className="plan-name">{variationName(e.variationId)}</span>
+            <span className="plan-target">
+              {e.rounds} × {targetText(e)}
+              {e.tempo === 'slow' ? ', slow' : ''}
+            </span>
+          </li>
+        ))}
+      </ol>
+
+      <section className="worked">
+        <BodyMap {...worked} />
+        <div>
+          <h2 className="worked-title">{p.doneToday ? 'Muscles it works' : 'Muscles worked'}</h2>
+          <p className="worked-main">Mostly {muscleList(worked.main)}.</p>
+          {worked.helping.length > 0 && <p className="worked-helping">Also {muscleList(worked.helping)}.</p>}
+        </div>
+      </section>
 
       <footer className="home-foot">
         {p.recentCount > 0 && (
@@ -117,7 +115,11 @@ export function Home(p: HomeProps) {
             {p.recentCount} {p.recentCount === 1 ? 'workout' : 'workouts'} in the last 7 days
           </p>
         )}
-        {!p.doneToday && (
+        {p.doneToday ? (
+          <button className="secondary-button" onClick={p.onStart}>
+            Do it now instead
+          </button>
+        ) : (
           <button className="primary-button" onClick={p.onStart}>
             Start workout
           </button>
