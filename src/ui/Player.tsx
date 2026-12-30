@@ -1,7 +1,9 @@
 import { useEffect, useReducer, useRef } from 'react';
-import { Figure } from '../animation/Figure';
+import { BodyMap } from '../animation/BodyMap';
+import { Figure, FigureSteps } from '../animation/Figure';
 import { canExtend, extensionFor } from '../domain/extend';
 import { HOWTO } from '../domain/howto';
+import { MUSCLES } from '../domain/muscles';
 import { cueFor, startPlayer, step, type PlayerState } from '../domain/player';
 import type { ProgressState, Workout } from '../domain/types';
 import { beep, speak } from '../platform/audio';
@@ -241,7 +243,7 @@ function RestNext({ s }: { s: PlayerState }) {
   return (
     <div className="up-next">
       <div className="up-next-thumb">
-        <Figure variationId={next.variationId} playing={false} decorative />
+        <Figure variationId={next.variationId} playing decorative />
       </div>
       <p>
         {sameAgain ? `Round ${s.round + 1} of ${ex.rounds}` : 'Up next'}
@@ -257,9 +259,13 @@ function HowToBody({ variationId }: { variationId: string }) {
   if (!h) return null;
   return (
     <div className="howto-body">
-      <p className="howto-muscles">
-        <strong>Works:</strong> {h.muscles}
-      </p>
+      <FigureSteps variationId={variationId} />
+      <div className="howto-worked">
+        <p className="howto-muscles">
+          <strong>Works:</strong> {h.muscles}
+        </p>
+        <BodyMap {...MUSCLES[variationId]} />
+      </div>
       <ol className="howto-steps">
         {h.steps.map((step) => (
           <li key={step}>{step}</li>

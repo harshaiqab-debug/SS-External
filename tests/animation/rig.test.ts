@@ -1,5 +1,6 @@
 import { interpolatePose, poseToSegments, joints, type Pose } from '../../src/animation/rig';
 import { POSES } from '../../src/animation/poses';
+import { footAngle, viewBoxFor } from '../../src/animation/Figure';
 import { VARIATIONS } from '../../src/domain/library';
 
 const A: Pose = { hip: [100, 112], torso: 90, neck: 90, shoulderL: -90, elbowL: -90, shoulderR: -90, elbowR: -90, hipL: -90, kneeL: -90, hipR: -90, kneeR: -90 };
@@ -36,12 +37,39 @@ test('segments stay inside the viewBox for every key pose', () => {
 test('every variation and warm-up has ≥ 2 key poses', () =>
   Object.keys(VARIATIONS).forEach((id) => expect(POSES[id]?.keyPoses.length, id).toBeGreaterThanOrEqual(2)));
 
-const PARTS = new Set(['torso', 'upperArm', 'forearm', 'thigh', 'shin']);
-test('every animation highlights at least one valid body part and any arrow uses a real joint', () => {
+test('any arrow uses a real joint', () => {
   const jointNames = Object.keys(joints(A));
+  for (const [id, anim] of Object.entries(POSES)) if (anim.arrow) expect(jointNames, id).toContain(anim.arrow);
+});
+
+test('no limb swings the long way round between key poses', () => {
+  for (const [id, { keyPoses }] of Object.entries(POSES))
+    for (let i = 1; i < keyPoses.length; i++)
+      for (const [k, v] of Object.entries(keyPoses[i]))
+        if (k !== 'hip') expect(Math.abs((v as number) - (keyPoses[i - 1][k as keyof Pose] as number)), `${id} ${k}`).toBeLessThanOrEqual(180);
+});
+
+test('hands stay planted during push-ups and dips', () => {
+  for (const id of ['incline-push-up', 'push-up', 'decline-push-up', 'bench-dip']) {
+    const [a, b] = POSES[id].keyPoses.map((p) => joints(p).handR);
+    expect(Math.hypot(a[0] - b[0], a[1] - b[1]), id).toBeLessThan(1);
+  }
+});
+
+test('a standing foot stays flat when the shin leans, and toes point down off the floor', () => {
+  expect(footAngle([100, 186], -112)).toBe(0);
+  expect(footAngle([100, 100], -112)).toBe(-22);
+});
+
+test('the picture frame contains the whole movement', () => {
   for (const [id, anim] of Object.entries(POSES)) {
-    expect(anim.highlight.length, id).toBeGreaterThan(0);
-    anim.highlight.forEach((p) => expect(PARTS.has(p), `${id} ${p}`).toBe(true));
-    if (anim.arrow) expect(jointNames, id).toContain(anim.arrow);
+    const [x, y, size] = viewBoxFor(anim);
+    for (const p of anim.keyPoses)
+      for (const [jx, jy] of Object.values(joints(p)).filter(Array.isArray)) {
+        expect(jx, id).toBeGreaterThan(x);
+        expect(jx, id).toBeLessThan(x + size);
+        expect(jy, id).toBeGreaterThan(y);
+        expect(jy, id).toBeLessThan(y + size);
+      }
   }
 });

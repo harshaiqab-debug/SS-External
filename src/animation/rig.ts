@@ -111,3 +111,17 @@ export function place(angles: Omit<Pose, 'hip'>, anchor: JointName, at: Vec): Po
   const j = joints(trial)[anchor];
   return { ...angles, hip: [at[0] - j[0], at[1] - j[1]] };
 }
+
+/** Bend both arms so the hands land on `hand`, elbows pointing back towards the feet. */
+export function plantHands(p: Pose, hand: Vec): Pose {
+  const [sx, sy] = joints(p).shoulder;
+  const dx = hand[0] - sx;
+  const dy = sy - hand[1];
+  const { upperArm: u, forearm: f } = LEN;
+  const d = Math.min(Math.hypot(dx, dy), u + f - 0.01);
+  const deg = (r: number) => (r * 180) / Math.PI;
+  const line = deg(Math.atan2(dy, dx));
+  const upper = line - deg(Math.acos((u * u + d * d - f * f) / (2 * u * d)));
+  const fore = line + deg(Math.acos((f * f + d * d - u * u) / (2 * f * d)));
+  return { ...p, shoulderL: upper, shoulderR: upper, elbowL: fore, elbowR: fore };
+}

@@ -1,8 +1,27 @@
+/*
+  Exercise pictures: a porcelain mannequin in a dark denim studio, with the
+  working muscles glowing. The studio looks the same in light and dark mode,
+  so its colours live here rather than in the theme tokens.
+*/
 .figure {
+  --skin-mid: #f6f4f1;
+  --skin-edge: #98a3bf;
+  --skin-far-mid: #a9b3cc;
+  --skin-far-edge: #5f6c90;
+  --muscle: #ff6a2b;
+  --muscle-soft: #ffb27a;
+  --iron: #0d1326;
+  --iron-shine: #6d7ca6;
+  --steel: #8795ba;
+  --pad: #4d62a0;
+
   display: flex;
   gap: 8px;
   width: 100%;
   aspect-ratio: 1 / 1;
+  border-radius: 22px;
+  overflow: hidden;
+  background: radial-gradient(75% 65% at 50% 42%, #43568c 0%, #2a3a66 55%, var(--denim-night, #1f2b4d) 100%);
 }
 .figure.figure-pair {
   aspect-ratio: 2 / 1;
@@ -11,80 +30,150 @@
   width: 100%;
   height: 100%;
   display: block;
-  overflow: visible;
+  min-width: 0;
 }
 
-/* Body: near side in ink, far side lighter so depth reads at a glance */
-.fig-near,
-.fig-body {
-  stroke: var(--figure, #1f2b30);
+/* Body */
+.skin-mid.near {
+  stop-color: var(--skin-mid);
+}
+.skin-edge.near {
+  stop-color: var(--skin-edge);
+}
+.skin-mid.far {
+  stop-color: var(--skin-far-mid);
+}
+.skin-edge.far {
+  stop-color: var(--skin-far-edge);
+}
+.fig-line {
+  fill: none;
+  stroke: #6f7ca0;
+  stroke-width: 0.7;
   stroke-linecap: round;
+  opacity: 0.6;
 }
-.fig-far {
-  stroke: var(--figure-far, #93a2a8);
-  stroke-linecap: round;
+.fig-hand.near {
+  fill: #dcdfe8;
 }
-.fig-head,
-.fig-near-hand {
-  fill: var(--figure, #1f2b30);
+.fig-hand.far {
+  fill: #8d98b6;
 }
-.fig-eye {
+.fig-shorts.near {
+  fill: #141c35;
+}
+.fig-shorts.far {
+  fill: #10172c;
+}
+.fig-shoe.near {
+  fill: #ffffff;
+}
+.fig-shoe.far {
+  fill: #b4bdd3;
+}
+.fig-sole {
   fill: var(--pineapple, #f6d125);
 }
 
-/* Working muscles */
-.fig-near-muscle,
-.fig-body-muscle {
-  stroke: var(--muscle, #f6d125);
-  stroke-linecap: round;
+/* Working muscles: a wide soft edge stands in for a blur, which is slow to animate on phones */
+.fig-muscle .glow {
+  fill: none;
+  stroke: var(--muscle);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  opacity: 0.3;
 }
-.fig-far-muscle {
-  stroke: var(--muscle-far, #f0a183);
-  stroke-linecap: round;
+.fig-muscle.main .fill {
+  fill: var(--muscle);
+}
+.fig-muscle.helping .fill {
+  fill: var(--muscle-soft);
+  opacity: 0.75;
+}
+.fig-muscle.helping .glow {
+  opacity: 0;
+}
+.fig-muscle.far {
+  opacity: 0.6;
 }
 
 /* Movement arrow */
 .fig-arrow line {
-  stroke: var(--arrow, #1f2b4d);
+  stroke: var(--pineapple, #f6d125);
   stroke-width: 2.5;
   stroke-linecap: round;
 }
 .fig-arrow path {
-  fill: var(--arrow, #1f2b4d);
+  fill: var(--pineapple, #f6d125);
 }
 
 /* Room */
-.fig-carpet {
-  fill: var(--carpet, #dde3df);
-}
-.fig-floor {
-  stroke: var(--floor, #c5cec9);
-  stroke-width: 1.5;
+.fig-ground {
+  fill: #18223f;
 }
 .fig-shadow {
-  fill: var(--figure, #1f2b30);
-  opacity: 0.12;
+  fill: #0a1022;
+  opacity: 0.55;
 }
 
 /* Equipment */
 .fig-prop .pad {
-  fill: var(--pad, #3c4c53);
+  fill: var(--pad);
 }
 .fig-prop .pad-line {
-  stroke: var(--pad, #3c4c53);
+  stroke: var(--pad);
   stroke-width: 10;
   stroke-linecap: round;
 }
 .fig-prop .frame {
-  fill: var(--frame, #a7b3b8);
+  fill: var(--steel);
 }
 .fig-prop .frame-line {
-  stroke: var(--frame, #a7b3b8);
+  stroke: var(--steel);
   stroke-width: 4;
 }
 .fig-dumbbell .db-plate {
-  fill: var(--iron, #2b373c);
+  fill: var(--iron);
+  stroke: #52618c;
+  stroke-width: 0.8;
+}
+.fig-dumbbell .db-shine {
+  fill: var(--iron-shine);
 }
 .fig-dumbbell .db-handle {
-  fill: var(--frame, #a7b3b8);
+  fill: var(--steel);
+}
+
+/* Start and finish pictures */
+.figure-steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+.figure-steps figure {
+  margin: 0;
+}
+.figure-steps figcaption {
+  margin-top: var(--space-1);
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* Body map */
+.body-map {
+  display: block;
+  width: 100%;
+}
+.map-body {
+  fill: #c3cade;
+}
+.map-idle {
+  fill: #a7b1cb;
+}
+.map-main {
+  fill: #ff6a2b;
+}
+.map-helping {
+  fill: #ffc094;
 }
