@@ -175,7 +175,7 @@ time:
 ### Beginner phase (first ~2 weeks)
 
 - Only the easiest variations (incline push-ups, bodyweight squats, glute
-  bridges, chest-supported rows, short planks, etc.).
+  bridges, bent-over rows, short planks, etc.).
 - 2 rounds, ~8 reps, longer rests.
 - Each new exercise is preceded by its animation and 2–3 form cues the first
   few times it appears.
@@ -186,8 +186,8 @@ Proposed — the builder may adjust, keeping to the equipment list:
 
 - **Push:** incline push-up, push-up, decline push-up, DB flat bench press,
   DB incline press, DB shoulder press (seated on bench), bench/chair dips
-- **Pull:** chest-supported DB row (incline), one-arm DB row (bench),
-  incline reverse fly, DB bicep curl, DB hammer curl
+- **Pull:** bent-over DB row, one-arm DB row (bench),
+  seated reverse fly, DB bicep curl, DB hammer curl
 - **Legs:** bodyweight squat, goblet squat, split squat, rear-foot-elevated
   split squat, step-up (bench/chair), glute bridge, single-leg glute bridge,
   DB Romanian deadlift

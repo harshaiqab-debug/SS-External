@@ -113,6 +113,26 @@ export const HOWTO: Record<string, HowTo> = {
   },
 
   // Pull
+  'bent-over-row': {
+    muscles: 'upper back, lats and biceps',
+    steps: [
+      'Stand with your feet hip-width apart, a dumbbell in each hand.',
+      'Bend your knees a little, push your hips back and lean forward with a flat back.',
+      'Pull both dumbbells to your waist, squeezing your shoulder blades together.',
+      'Lower them slowly until your arms are straight.',
+    ],
+    mistake: 'Rounding your back or standing up to swing the weight. If your lower back tires, stand up and rest.',
+  },
+  'seated-reverse-fly': {
+    muscles: 'rear shoulders and upper back',
+    steps: [
+      'Sit on the edge of the flat bench with your feet flat on the floor.',
+      'Lean forward with a flat back and let the dumbbells hang beside your shins.',
+      'With soft elbows, lift your arms out wide to the sides, up to shoulder height.',
+      'Lower them slowly back down.',
+    ],
+    mistake: 'Swinging your body up to lift the weight. Only your arms should move.',
+  },
   'chest-supported-row': {
     muscles: 'upper back and biceps',
     steps: [
@@ -126,7 +146,7 @@ export const HOWTO: Record<string, HowTo> = {
   'one-arm-row': {
     muscles: 'upper back, lats and biceps',
     steps: [
-      'Put one knee and the same-side hand on the flat bench. Your other foot stays on the floor.',
+      'Put one knee and the same-side hand on the flat bench. Your other foot stays on the floor, knee slightly bent.',
       'Hold a dumbbell in your free hand, arm hanging straight down, back flat.',
       'Pull the dumbbell up towards your hip, elbow close to your side.',
       'Lower it slowly. Finish all reps, then switch sides.',

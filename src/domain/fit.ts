@@ -22,7 +22,8 @@ export const GARMIN_EXERCISE: Record<string, [category: number, name?: number]> 
   'db-bench-press': [0, 6], 'db-incline-press': [0, 9], // bench_press: dumbbell / incline dumbbell
   'db-shoulder-press': [24, 17], // shoulder_press: seated dumbbell
   'bench-dip': [30, 0], // triceps_extension: bench dip
-  'chest-supported-row': [23, 40], 'one-arm-row': [23, 13], // row
+  'bent-over-row': [23, 47], 'chest-supported-row': [23, 40], 'one-arm-row': [23, 13], // row
+  'seated-reverse-fly': [14, 25], // lateral_raise: seated rear lateral raise
   'incline-reverse-fly': [9, 11], // flye: incline reverse flye
   'db-curl': [7, 46], 'hammer-curl': [7, 16], // curl
   'bodyweight-squat': [28, 100], 'goblet-squat': [28, 37], // squat: air squat / goblet

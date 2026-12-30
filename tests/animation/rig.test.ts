@@ -73,3 +73,13 @@ test('the picture frame contains the whole movement', () => {
       }
   }
 });
+
+test('one-arm row: the standing knee is bent and the resting hand stays on the bench', () => {
+  const [a, b] = POSES['one-arm-row'].keyPoses;
+  for (const p of [a, b]) {
+    expect(Math.abs(p.hipR - p.kneeR)).toBeGreaterThanOrEqual(25);
+    expect(Math.abs(joints(p).ankleR[1] - 186)).toBeLessThan(3);
+    expect(Math.abs(joints(p).handL[1] - 150)).toBeLessThan(6);
+  }
+  expect(joints(a).handL).toEqual(joints(b).handL);
+});
