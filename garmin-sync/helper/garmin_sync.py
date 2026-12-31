@@ -20,6 +20,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import termios
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -261,8 +262,13 @@ def login() -> None:
 
     tokens = HOME / "tokens"
     print("Sign in to Garmin. This is kept only on this Mac.")
-    email = input("Garmin email: ").strip()
-    password = getpass.getpass("Garmin password (nothing shows as you type): ")
+    if sys.stdin.isatty():
+        termios.tcflush(sys.stdin, termios.TCIFLUSH)  # forget keys pressed during the earlier steps
+    email = password = ""
+    while not email:
+        email = input("Garmin email: ").strip()
+    while not password:
+        password = getpass.getpass("Garmin password (nothing shows as you type): ")
     client = Garmin(email, password, prompt_mfa=lambda: input("Code Garmin sent you: ").strip())
     client.login()
     client.client.dump(str(tokens))
