@@ -931,6 +931,10 @@ input {
   background: var(--pineapple);
   color: var(--plate-yellow-ink);
 }
+.field input[type='text'] {
+  max-width: none;
+  font-size: 16px;
+}
 .field input {
   background: var(--field-bg);
   border: 1px solid var(--surface-line);

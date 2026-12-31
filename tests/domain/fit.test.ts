@@ -102,7 +102,7 @@ test('sets carry the exact Garmin exercise name', () => {
 test('a long workout does not stretch a set beyond 1.5× its estimate', () => {
   const m = decode(encodeWorkoutFit({ ...base, durationSeconds: 3600, exercises: [{ ladderId: 'push-horizontal', stepIndex: 3, setsDone: 1 }] }));
   const set = active(m)[0];
-  expect(set.duration).toBeLessThanOrEqual(6 * 3 * 1.5);
+  expect(set.duration).toBeCloseTo(6 * 3 * 1.5, 1);
   expect(m.sessionMesgs[0].totalElapsedTime).toBe(3600);
 });
 

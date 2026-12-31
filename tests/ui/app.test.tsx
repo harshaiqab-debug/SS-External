@@ -424,3 +424,34 @@ test('finishing an extra workout logs it as a second one today', async () => {
   expect(loadState(mem).history.map((h) => [h.date, h.dayType])).toEqual([[today, 'push'], [today, 'pull']]);
   expect(screen.getByText(/tomorrow: leg day/i)).toBeInTheDocument();
 });
+
+test('with Garmin connected, a finished workout is sent by itself and shows its status', async () => {
+  const sent: string[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (init?.method === 'PUT') sent.push(url);
+    return { ok: true, status: 200, json: async () => ({ status: {} }) };
+  }));
+  try {
+    renderApp();
+    await user.click(screen.getByRole('button', { name: /settings/i }));
+    await user.type(screen.getByLabelText(/setup code/i), 'nonsense');
+    await user.click(screen.getByRole('button', { name: /^connect$/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/full setup code/i);
+    await user.clear(screen.getByLabelText(/setup code/i));
+    await user.type(screen.getByLabelText(/setup code/i), `https://inbox.example.workers.dev/#${'a'.repeat(48)}`);
+    await user.click(screen.getByRole('button', { name: /^connect$/i }));
+    expect(screen.getByRole('button', { name: /stop sending/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^back$/i }));
+    await user.click(start());
+    await user.click(screen.getByRole('button', { name: /skip warm-up/i }));
+    await user.click(screen.getByRole('button', { name: /start exercise/i }));
+    await user.click(screen.getByRole('button', { name: /set done/i }));
+    expect(sent).toHaveLength(0);
+    await skipToEnd();
+    expect(await screen.findByText(/going to garmin\. waiting for your mac/i)).toBeInTheDocument();
+    expect(sent).toHaveLength(1);
+    expect(JSON.stringify(loadState(mem))).not.toContain('workers.dev'); // the code stays out of backups
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

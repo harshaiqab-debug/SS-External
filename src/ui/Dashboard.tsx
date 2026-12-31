@@ -23,6 +23,8 @@ interface DashboardProps {
   onBack: () => void;
   /** export one workout as a Garmin .fit file */
   onExport?: (log: SessionLog) => Promise<string>;
+  /** how the automatic sending to Garmin is going for one workout */
+  garminStatus?: (log: SessionLog) => string | undefined;
 }
 
 type Tab = 'week' | 'month';
@@ -207,7 +209,7 @@ function diffText(cur: Totals, prev: Totals) {
   return { workouts: `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}`, minutes: `${m >= 0 ? '+' : '−'}${Math.abs(m)} min` };
 }
 
-export function Dashboard({ history, today, weightKg, onBack, onExport }: DashboardProps) {
+export function Dashboard({ history, today, weightKg, onBack, onExport, garminStatus }: DashboardProps) {
   const [tab, setTab] = useState<Tab>('week');
   const [exportStatus, setExportStatus] = useState<Record<string, string>>({});
   const [exporting, setExporting] = useState<string | null>(null);
@@ -388,6 +390,7 @@ export function Dashboard({ history, today, weightKg, onBack, onExport }: Dashbo
                     })
                     .join(', ') || 'All exercises skipped'}
                 </p>
+                {garminStatus?.(h) && <p className="export-status">{garminStatus(h)}</p>}
                 {onExport && (
                   <button
                     className="text-button export-link"

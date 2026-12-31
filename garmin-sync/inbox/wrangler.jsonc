@@ -1,0 +1,8 @@
+{
+  "name": "strength-inbox",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // no id on purpose: the first deploy creates the storage
+  "kv_namespaces": [{ "binding": "INBOX" }]
+}

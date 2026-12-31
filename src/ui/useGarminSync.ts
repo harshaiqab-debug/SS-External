@@ -1,0 +1,65 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { SessionLog } from '../domain/types';
+import { hasPending, loadLink, parseSetupCode, saveLink, syncOnce, syncText, type GarminLink } from '../platform/garminSync';
+
+const POLL_MS = 60_000;
+
+/** `paused` while a workout is running: Extend can still change it. */
+export function useGarminSync(storage: Storage, history: SessionLog[], weightKg: number | undefined, paused: boolean) {
+  const [link, setLink] = useState<GarminLink | null>(() => loadLink(storage));
+  const latest = useRef({ link, history, weightKg, paused });
+  latest.current = { link, history, weightKg, paused };
+  const busy = useRef(false);
+
+  const update = useCallback(
+    (next: GarminLink | null) => {
+      latest.current.link = next;
+      saveLink(next, storage);
+      setLink(next);
+    },
+    [storage],
+  );
+
+  const sync = useCallback(async () => {
+    const { link: before, history: h, weightKg: kg, paused: p } = latest.current;
+    if (!before || p || busy.current || !hasPending(before, h)) return;
+    busy.current = true;
+    try {
+      const after = await syncOnce(before, h, { weightKg: kg });
+      // disconnected or reconnected meanwhile: that wins
+      if (latest.current.link === before) update(after);
+    } finally {
+      busy.current = false;
+    }
+  }, [update]);
+
+  useEffect(() => void sync(), [sync, history, paused, link?.code]);
+  useEffect(() => {
+    const wake = () => document.visibilityState !== 'hidden' && void sync();
+    window.addEventListener('online', wake);
+    document.addEventListener('visibilitychange', wake);
+    const timer = setInterval(wake, POLL_MS);
+    return () => {
+      window.removeEventListener('online', wake);
+      document.removeEventListener('visibilitychange', wake);
+      clearInterval(timer);
+    };
+  }, [sync]);
+
+  return {
+    connected: link !== null,
+    badCode: !!link?.badCode,
+    /** false = that isn't a setup code */
+    connect: (text: string, now: Date): boolean => {
+      const parsed = parseSetupCode(text);
+      if (!parsed) return false;
+      const since = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      update({ ...parsed, since: latest.current.link?.since ?? since, items: latest.current.link?.items ?? {} });
+      return true;
+    },
+    disconnect: () => update(null),
+    /** status line for one workout; undefined when it was never going to be sent */
+    textFor: (log?: SessionLog): string | undefined =>
+      link && log && (link.items[log.id] || hasPending(link, [log])) ? syncText(link, link.items[log.id]) : undefined,
+  };
+}
