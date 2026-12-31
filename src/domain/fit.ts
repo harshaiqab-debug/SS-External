@@ -91,8 +91,9 @@ class Writer {
 
 const fitTime = (ms: number) => Math.floor(ms / 1000) - FIT_EPOCH_OFFSET_S;
 
-interface Segment {
+export interface Segment {
   kind: 'active' | 'rest' | 'gap';
+  variationId?: string;
   est: number;
   reps?: number;
   category?: number;
@@ -100,7 +101,7 @@ interface Segment {
   weightKg?: number;
 }
 
-function segments(log: SessionLog): Segment[] {
+export function segments(log: SessionLog): Segment[] {
   const out: Segment[] = [{ kind: 'gap', est: WARMUP_SECONDS }];
   for (const e of log.exercises) {
     const step = LADDERS[e.ladderId]?.steps[e.stepIndex];
@@ -113,6 +114,7 @@ function segments(log: SessionLog): Segment[] {
       if (out.length > 1) out.push({ kind: 'rest', est: REST_SECONDS });
       out.push({
         kind: 'active',
+        variationId: v.id,
         est: work,
         reps: step.target.kind === 'reps' ? step.target.reps * sides : undefined,
         category: GARMIN_EXERCISE[v.id]?.[0],
@@ -135,8 +137,8 @@ export function encodeWorkoutFit(log: SessionLog, opts: { weightKg?: number } = 
   const activeEst = segs.filter((x) => x.kind === 'active').reduce((s, x) => s + x.est, 0);
   const otherEst = segs.filter((x) => x.kind !== 'active').reduce((s, x) => s + x.est, 0);
   const fit = (totalS * 1000) / (activeEst + otherEst);
-  const activeScale = fit <= 1 ? fit : Math.min(fit, 1.5);
-  const otherScale = fit <= 1 ? fit : (totalS * 1000 - activeEst * activeScale) / otherEst;
+  const activeScale = fit <= 1000 ? fit : Math.min(fit, 1500); // milliseconds per estimated second
+  const otherScale = fit <= 1000 ? fit : (totalS * 1000 - activeEst * activeScale) / otherEst;
 
   const w = new Writer();
   w.mesg(DEFS.fileId, { 0: 4, 1: 255, 2: 0, 3: 1, 4: fitTime(start) });

@@ -13,6 +13,8 @@ interface DoneProps {
   onSave: (feedback: (Feedback | undefined)[]) => void;
   /** export this workout as a Garmin .fit file; resolves to a short status line */
   onExport: () => Promise<string>;
+  /** how the automatic sending to Garmin is going; absent when it isn't set up */
+  garminStatus?: string;
 }
 
 const OPTIONS: { value: Feedback; label: string }[] = [
@@ -21,7 +23,7 @@ const OPTIONS: { value: Feedback; label: string }[] = [
   { value: 'too_hard', label: 'Too hard' },
 ];
 
-export function Done({ result, seconds, kcal, movedUpFor, onSave, onExport }: DoneProps) {
+export function Done({ result, seconds, kcal, movedUpFor, onSave, onExport, garminStatus }: DoneProps) {
   const workout = result.workout;
   const [feedback, setFeedback] = useState<(Feedback | undefined)[]>(() => workout.exercises.map(() => undefined));
   const doneIdx = workout.exercises.map((_, i) => i).filter((i) => result.setsDone[i] > 0 && !workout.exercises[i].extra);
@@ -104,6 +106,11 @@ export function Done({ result, seconds, kcal, movedUpFor, onSave, onExport }: Do
       </div>
 
       <footer className="home-foot">
+        {garminStatus && (
+          <p role="status" aria-label="Garmin" className="export-status">
+            {garminStatus}
+          </p>
+        )}
         {exportStatus && (
           <p role="status" className="export-status">
             {exportStatus}

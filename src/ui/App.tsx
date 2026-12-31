@@ -19,6 +19,7 @@ import { Dashboard } from './Dashboard';
 import { Home } from './Home';
 import { Player } from './Player';
 import { Settings } from './Settings';
+import { useGarminSync } from './useGarminSync';
 import './styles.css';
 
 // Beta, kept apart from the rest of the app: loaded only when opened, with its own storage.
@@ -86,6 +87,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
   }, []);
 
   useEffect(() => saveState(state, storage), [state, storage]);
+  const garmin = useGarminSync(storage, state.history, state.settings.weightKg, screen.name === 'player');
   const [updateAvailable, applyUpdate] = useUpdateAvailable();
   useEffect(() => {
     startUpdateChecks();
@@ -240,6 +242,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           seconds={screen.seconds}
           kcal={screen.kcal}
           movedUpFor={(fb) => movedUp(screen.progressBefore, applyResults(screen.progressBefore, screen.result.workout, screen.result.setsDone, fb))}
+          garminStatus={garmin.textFor(state.history.find((h) => h.id === screen.logId))}
           onSave={saveWorkout}
           onExport={() => {
             const log = state.history.find((h) => h.id === screen.logId);
@@ -254,6 +257,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           today={today}
           weightKg={state.settings.weightKg}
           onBack={() => setScreen({ name: 'home' })}
+          garminStatus={garmin.textFor}
           onExport={exportLog}
         />
       );
@@ -263,6 +267,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           state={state}
           today={today}
           onChange={setState}
+          garmin={{ connected: garmin.connected, badCode: garmin.badCode, connect: (t) => garmin.connect(t, now()), disconnect: garmin.disconnect }}
           onBack={() => setScreen({ name: 'home' })}
         />
       );

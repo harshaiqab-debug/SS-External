@@ -4,6 +4,7 @@ import type { AppState } from '../domain/types';
 import { exportState, importState } from '../storage/store';
 
 interface SettingsProps {
+  garmin: { connected: boolean; badCode: boolean; connect: (code: string) => boolean; disconnect: () => void };
   state: AppState;
   today: string;
   onChange: (s: AppState) => void;
@@ -20,10 +21,17 @@ function readFile(file: File): Promise<string> {
   });
 }
 
-export function Settings({ state, today, onChange, onBack }: SettingsProps) {
+export function Settings({ garmin, state, today, onChange, onBack }: SettingsProps) {
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [weightText, setWeightText] = useState(state.settings.weightKg ? String(state.settings.weightKg) : '');
 
+  const [setupCode, setSetupCode] = useState('');
+  const [codeError, setCodeError] = useState(false);
+  const connect = () => {
+    const ok = garmin.connect(setupCode);
+    setCodeError(!ok);
+    if (ok) setSetupCode('');
+  };
   const [weightError, setWeightError] = useState(false);
 
   /** Save when the field is left, so half-typed numbers are never stored. Empty = back to the default. */
@@ -123,6 +131,51 @@ export function Settings({ state, today, onChange, onBack }: SettingsProps) {
           )}
           <span className="muted">Used only to estimate calories. Until you set it, {DEFAULT_WEIGHT_KG} kg is assumed.</span>
         </label>
+      </section>
+
+      <section className="setting">
+        <h2 className="setting-title">Garmin</h2>
+        {garmin.connected && !garmin.badCode ? (
+          <>
+            <p className="muted">Finished workouts go to Garmin by themselves, through your Mac.</p>
+            <div className="actions-row">
+              <button className="secondary-button" onClick={garmin.disconnect}>
+                Stop sending
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            {garmin.badCode && (
+              <p role="alert" className="message error">
+                Your inbox didn’t accept the setup code. Paste a new one.
+              </p>
+            )}
+            <label className="field">
+              <strong>Setup code</strong>
+              <input
+                type="text"
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                value={setupCode}
+                aria-invalid={codeError}
+                onChange={(e) => setSetupCode(e.target.value)}
+              />
+              {codeError && (
+                <span role="alert" className="message error">
+                  That isn’t a full setup code. Copy it again from your Mac.
+                </span>
+              )}
+              <span className="muted">Paste the code your Mac showed to send finished workouts to Garmin by themselves.</span>
+            </label>
+            <div className="actions-row">
+              <button className="secondary-button" onClick={connect}>
+                Connect
+              </button>
+            </div>
+          </>
+        )}
       </section>
 
       <section className="setting">

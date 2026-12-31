@@ -40,6 +40,23 @@ bent-over row, goblet squat, dumbbell Romanian deadlift and plank.
 - Tracking is Google's MediaPipe Pose Landmarker (Apache 2.0). Keep
   `@mediapipe/tasks-vision` pinned at 0.10.35: 1.5.0 reports usage to Google.
 
+## Finished workouts to Garmin
+
+After a workout the app sends it to a private inbox (a small Cloudflare Worker),
+and a helper on the Mac fills the exercises into the strength session the watch
+recorded. If the watch recorded nothing within three hours, the helper uploads
+the workout as a new session. **Export to Garmin** still works as a backup.
+
+- Set up or update on the Mac: `garmin-sync/setup.sh`, then paste the code it
+  shows into **Settings → Garmin** in the app. `setup.sh signin` signs in to
+  Garmin again, and `setup.sh remove` takes the helper off the Mac.
+- The Garmin sign-in and the inbox code are stored on the Mac, in
+  `~/Library/Application Support/strength-garmin`, and never in this repository.
+- Garmin has no official way to add workouts, so this uses the unofficial
+  `garminconnect` library and can stop working when Garmin changes something.
+- Helper tests: `python -m unittest discover garmin-sync/helper` (needs
+  `pip install garminconnect`).
+
 ## Develop
 
 ```bash
