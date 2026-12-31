@@ -1,0 +1,282 @@
+/* Exercise evaluation (beta). Every class starts with .ev so nothing leaks into the app. */
+.ev-intro {
+  margin: 0 0 var(--space-4);
+}
+.ev-pick {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.ev-pick .plan-picture {
+  display: block;
+}
+.ev-demo {
+  width: min(100%, 300px);
+  margin: 0 auto var(--space-4);
+}
+.ev-problem {
+  margin: 0 0 var(--space-4);
+  font-weight: 600;
+  border-left: 6px solid var(--plate-red);
+}
+.ev select {
+  min-height: 48px;
+  max-width: 200px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius);
+  border: 1px solid var(--surface-line);
+  background: var(--field-bg);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+}
+.ev-small {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.ev-reading progress {
+  width: 100%;
+  height: 14px;
+  margin: var(--space-4) 0 0;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--track);
+}
+.ev-reading progress::-webkit-progress-bar {
+  background: var(--track);
+}
+.ev-reading progress::-webkit-progress-value {
+  background: var(--pineapple);
+}
+.ev-reading progress::-moz-progress-bar {
+  background: var(--pineapple);
+}
+
+.ev-score {
+  padding: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-3);
+  border-radius: 22px;
+  background: var(--denim-night);
+  color: var(--on-night);
+}
+.ev-score p {
+  margin: 0;
+}
+.ev-score .dash-label {
+  color: var(--on-night-soft);
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ev-score .ev-number {
+  margin: 4px 0 8px;
+  font-size: 76px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.ev-number small {
+  font-size: 22px;
+  letter-spacing: 0;
+  color: var(--on-night-soft);
+}
+.ev-fixes {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.ev-fixes h2 {
+  margin: 2px 0 4px;
+  font-size: 22px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.ev-fixes p {
+  margin: 0;
+}
+.ev-clear {
+  margin: 0 0 var(--space-4);
+  font-weight: 600;
+}
+
+.ev-replay {
+  margin-bottom: var(--space-4);
+}
+.ev-video {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #000;
+}
+.ev-video video {
+  display: block;
+  max-width: 100%;
+  max-height: 70dvh;
+}
+.ev-video canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ev-tag {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(20, 29, 54, 0.85);
+  color: #fff;
+  font-weight: 800;
+  pointer-events: none;
+}
+.ev-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.ev-controls .chip {
+  flex: none;
+  min-width: 76px;
+  margin: 0;
+}
+.ev-controls input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  accent-color: var(--pineapple);
+}
+.ev-replay .legend {
+  font-size: 13px;
+}
+.ev-dash {
+  width: 18px;
+  border-top: 3px dashed #fff;
+}
+.ev-chart {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: 22px;
+  background: var(--denim-night);
+  color: var(--on-night);
+}
+.ev-chart figcaption {
+  margin-bottom: var(--space-2);
+  font-size: 14px;
+  font-weight: 700;
+}
+.ev-chart svg {
+  display: block;
+  width: 100%;
+}
+.ev-chart-rep {
+  fill: rgba(255, 255, 255, 0.09);
+}
+.ev-chart text {
+  fill: var(--on-night-soft);
+  font-size: 10px;
+  font-weight: 700;
+}
+.ev-chart path {
+  fill: none;
+  stroke: var(--on-night);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.ev-chart line {
+  stroke: var(--pineapple);
+  stroke-width: 2;
+}
+.ev-reps {
+  list-style: none;
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-3) calc(-1 * var(--space-4)) 0;
+  padding: 2px var(--space-4) var(--space-2);
+  overflow-x: auto;
+}
+.ev-reps button {
+  min-width: 92px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 18px;
+  border: 1px solid var(--surface-line);
+  background: var(--surface);
+  text-align: left;
+  font-size: 14px;
+  cursor: pointer;
+}
+.ev-reps button.on {
+  background: var(--pineapple);
+  color: var(--plate-yellow-ink);
+}
+.ev-reps strong {
+  display: block;
+  font-size: 26px;
+  line-height: 1.1;
+}
+.ev-reps small {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ev-checks {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+}
+.ev-checks li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+.ev-checks li + li {
+  border-top: 1px solid var(--line);
+}
+.ev-check-name {
+  flex: 1;
+  font-weight: 700;
+}
+.ev-check-name small {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+}
+.ev-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(20, 29, 54, 0.55);
+  background: #4be08a;
+}
+.ev-dot.slight {
+  background: #ff9d2e;
+}
+.ev-dot.bad {
+  background: #ff5fa2;
+}
+.ev-good {
+  margin: var(--space-3) 0 0;
+}
+.ev-missing {
+  margin: var(--space-2) 0 var(--space-3);
+  padding-left: 1.2em;
+}
+.ev-again {
+  display: grid;
+}

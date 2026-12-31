@@ -16,6 +16,8 @@ export default defineConfig({
         includeAssets: ['icons/apple-touch-icon.png', 'icons/icon.svg'],
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2}'],
+          // body tracking for the evaluation beta: fetched and kept only when that section is used
+          globIgnores: ['**/vision_wasm*'],
           navigateFallback: `${BASE}index.html`,
         },
         manifest: {
