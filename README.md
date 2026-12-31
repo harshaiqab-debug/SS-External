@@ -25,6 +25,21 @@ harder as you get stronger.
    iPhone can clear website data. Use **Settings → Export backup**, and
    **Import backup** to restore.
 
+## Exercise evaluation (beta)
+
+Open **Exercise evaluation** at the bottom of Home, pick an exercise, and choose or
+film a clip from the side. It finds each rep, scores it out of 100 and shows
+what to fix, with the coaching drawn on your own video. It covers the push-up,
+bent-over row, goblet squat, dumbbell Romanian deadlift and plank.
+
+- It never changes workouts, progress or backups. It has its own storage key.
+- Videos stay on the phone. The body tracking (about 21 MB) downloads the first
+  time a clip is checked, then works offline.
+- The code is in `src/evaluation`; the limits for each check are in
+  `src/evaluation/exercises.ts`.
+- Tracking is Google's MediaPipe Pose Landmarker (Apache 2.0). Keep
+  `@mediapipe/tasks-vision` pinned at 0.10.35: 1.5.0 reports usage to Google.
+
 ## Develop
 
 ```bash

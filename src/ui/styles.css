@@ -1304,3 +1304,28 @@ input {
   padding: 0 var(--space-4);
   box-shadow: none;
 }
+
+/* Way in to the exercise evaluation beta (its own styles are in src/evaluation) */
+.evaluation-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  margin-bottom: var(--space-5);
+  text-align: left;
+  cursor: pointer;
+}
+.evaluation-entry > [aria-hidden] {
+  font-size: 28px;
+  line-height: 1;
+}
+.beta-tag {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--pineapple);
+  color: var(--plate-yellow-ink);
+  font-size: 13px;
+  font-weight: 800;
+}

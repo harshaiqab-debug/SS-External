@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { generateWorkout } from '../domain/generator';
 import { estimateKcal } from '../domain/calories';
 import { encodeWorkoutFit, fitFileName } from '../domain/fit';
@@ -21,6 +21,9 @@ import { Player } from './Player';
 import { Settings } from './Settings';
 import './styles.css';
 
+// Beta, kept apart from the rest of the app: loaded only when opened, with its own storage.
+const Evaluation = lazy(() => import('../evaluation/Evaluation'));
+
 type Screen =
   | { name: 'home' }
   | {
@@ -34,7 +37,8 @@ type Screen =
     }
   | { name: 'done'; result: PlayerState; logId: string; progressBefore: ProgressState; seconds: number; kcal: number }
   | { name: 'dashboard' }
-  | { name: 'settings' };
+  | { name: 'settings' }
+  | { name: 'evaluation' };
 
 interface AppProps {
   storage?: Storage;
@@ -262,6 +266,12 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           onBack={() => setScreen({ name: 'home' })}
         />
       );
+    case 'evaluation':
+      return (
+        <Suspense fallback={<div className="screen sub" />}>
+          <Evaluation storage={storage} now={now} onBack={() => setScreen({ name: 'home' })} />
+        </Suspense>
+      );
     default:
       return (
         <Home
@@ -282,6 +292,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           onStart={startWorkout}
           onDashboard={() => setScreen({ name: 'dashboard' })}
           onSettings={() => setScreen({ name: 'settings' })}
+          onEvaluation={() => setScreen({ name: 'evaluation' })}
         />
       );
   }

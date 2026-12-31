@@ -18,6 +18,7 @@ interface HomeProps {
   onStart: () => void;
   onDashboard: () => void;
   onSettings: () => void;
+  onEvaluation: () => void;
 }
 
 export function Home(p: HomeProps) {
@@ -108,6 +109,15 @@ export function Home(p: HomeProps) {
           {worked.helping.length > 0 && <p className="worked-helping">Also {muscleList(worked.helping)}.</p>}
         </div>
       </section>
+
+      <button className="card evaluation-entry" onClick={p.onEvaluation}>
+        <span>
+          <strong>Exercise evaluation</strong> <span className="beta-tag">Beta</span>
+          <br />
+          <span className="muted">Check your form from a video.</span>
+        </span>
+        <span aria-hidden="true">›</span>
+      </button>
 
       <footer className="home-foot">
         {p.recentCount > 0 && (
