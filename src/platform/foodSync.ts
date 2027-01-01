@@ -1,5 +1,5 @@
 /**
- * Collects the meals Claude saved to HVS's private food connector, and sends back changes made in the app.
+ * Collects the meals Claude saved to the private food connector, and sends back changes made in the app.
  * Kept out of the app's own state and backups because it holds the connector's secret code.
  */
 import { checkMeal, type Meal } from '../domain/meal';
