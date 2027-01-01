@@ -71,6 +71,11 @@ Meals can also be typed in and corrected in the app.
 - The connector's address and the code open the food log, so treat them like a
   password. They are stored in `~/Library/Application Support/strength-food` on
   the Mac, and never in this repository.
+- Calories burned by moving come on top of the target: what the watch counted
+  (sent by the Garmin helper about every 15 minutes while the Mac is awake), plus
+  workouts from the app that the watch hasn't sent yet.
+- After changes here or in `garmin-sync`: `food-sync/setup.sh update` and
+  `garmin-sync/setup.sh update`.
 - All nutrition numbers are estimates. Targets are for adults only.
 
 ## Develop

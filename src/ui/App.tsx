@@ -1,6 +1,8 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { generateWorkout } from '../domain/generator';
+import { burnedOn, isTracked } from '../domain/burned';
 import { estimateKcal } from '../domain/calories';
+import { addDays } from '../domain/stats';
 import { encodeWorkoutFit, fitFileName } from '../domain/fit';
 import { shareOrDownload } from '../platform/share';
 import { currentWeight, removeWeighIn, setWeighIn } from '../domain/weight';
@@ -100,16 +102,25 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
 
   const meals = state.food?.meals ?? NO_MEALS;
   const foodProfile = state.food?.profile ?? {};
+  const burned = useCallback((d: string) => burnedOn(d, garmin.days, state.history, weightKg), [garmin.days, state.history, weightKg]);
   const foodTargets = useMemo(
-    () => targetsFor(state.food?.profile ?? {}, weightKg, state.food?.meals ?? [], state.weights ?? [], today),
-    [state.food, state.weights, weightKg, today],
+    () =>
+      targetsFor(state.food?.profile ?? {}, weightKg, state.food?.meals ?? [], state.weights ?? [], today, {
+        tracked: isTracked(garmin.days, today),
+        on: (d) => burned(d).kcal,
+      }),
+    [state.food, state.weights, weightKg, today, garmin.days, burned],
+  );
+  const burnedLately = useMemo(
+    () => Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((n) => addDays(today, -n)).map((d) => [d, burned(d).kcal])),
+    [today, burned],
   );
   const setMeals = (change: (m: Meal[]) => Meal[]) =>
     setState((s) => ({ ...s, food: { profile: s.food?.profile ?? {}, meals: change(s.food?.meals ?? []) } }));
   const foodSync = useFoodSync(
     storage,
     meals,
-    { kcal: foodTargets.kcal, protein: foodTargets.protein, notes: foodProfile.notes },
+    { kcal: foodTargets.kcal, protein: foodTargets.protein, burned: burnedLately, notes: foodProfile.notes },
     setMeals,
     screen.name === 'food',
   );
@@ -291,6 +302,8 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           weightKg={weightKg}
           weights={state.weights}
           meals={meals}
+          burned={burned}
+          targetKcal={foodTargets.kcal}
           onSaveWeight={(w) => setState((s) => ({ ...s, weights: setWeighIn(s.weights ?? [], w) }))}
           onRemoveWeight={(date) => setState((s) => ({ ...s, weights: removeWeighIn(s.weights ?? [], date) }))}
           onBack={() => setScreen({ name: 'home' })}
@@ -318,6 +331,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           meals={meals}
           profile={foodProfile}
           targets={foodTargets}
+          burned={burned}
           today={today}
           weightKg={weightKg}
           sync={foodSync}
@@ -352,7 +366,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           onStart={startWorkout}
           onDashboard={() => setScreen({ name: 'dashboard' })}
           onSettings={() => setScreen({ name: 'settings' })}
-          foodLeft={meals.some((m) => !m.deleted) ? leftText(dayTotals(meals, today).kcal, foodTargets.kcal) : undefined}
+          foodLeft={meals.some((m) => !m.deleted) ? leftText(dayTotals(meals, today).kcal, foodTargets.kcal && foodTargets.kcal + burned(today).kcal) : undefined}
           onFood={() => setScreen({ name: 'food' })}
           onEvaluation={() => setScreen({ name: 'evaluation' })}
         />

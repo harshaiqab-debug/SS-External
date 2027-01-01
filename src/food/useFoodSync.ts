@@ -8,7 +8,7 @@ const POLL_MS = 20_000;
 export function useFoodSync(
   storage: Storage,
   meals: Meal[],
-  settings: { kcal?: number; protein?: number; notes?: string },
+  settings: { kcal?: number; protein?: number; burned?: Record<string, number>; notes?: string },
   setMeals: (change: (meals: Meal[]) => Meal[]) => void,
   open: boolean,
 ) {
@@ -17,6 +17,8 @@ export function useFoodSync(
   const latest = useRef({ link, meals, settings, setMeals });
   latest.current = { link: latest.current.link, meals, settings, setMeals };
   const busy = useRef(false);
+  /** something changed while a sync was running */
+  const again = useRef(false);
 
   const update = useCallback(
     (next: FoodLink | null) => {
@@ -29,13 +31,18 @@ export function useFoodSync(
 
   const sync = useCallback(async () => {
     const before = latest.current.link;
-    if (!before || before.badCode || busy.current || document.visibilityState === 'hidden') return;
+    if (!before || before.badCode || document.visibilityState === 'hidden') return;
+    if (busy.current) {
+      again.current = true;
+      return;
+    }
     busy.current = true;
     try {
-      const { kcal, protein, notes } = latest.current.settings;
+      const { kcal, protein, burned, notes } = latest.current.settings;
       const r = await foodSyncOnce(before, latest.current.meals, {
         kcal,
         protein,
+        burned,
         notes,
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       });
@@ -50,11 +57,16 @@ export function useFoodSync(
         latest.current.setMeals((mine) => mergeMeals(mine, r.news).filter((m) => !m.deleted || unsent[m.id]));
     } finally {
       busy.current = false;
+      if (again.current) {
+        again.current = false;
+        void sync();
+      }
     }
   }, [update]);
 
+  const burnedKey = JSON.stringify(settings.burned);
   const waiting = link ? Object.entries(link.unsent).join() : '';
-  useEffect(() => void sync(), [sync, link?.code, waiting, settings.kcal, settings.protein, settings.notes, open]);
+  useEffect(() => void sync(), [sync, link?.code, waiting, settings.kcal, settings.protein, burnedKey, settings.notes, open]);
   useEffect(() => {
     const wake = () => void sync();
     window.addEventListener('online', wake);

@@ -3,6 +3,7 @@
  * Kept out of the app's own state and backups because it holds the inbox's secret code.
  */
 import { garminWorkout } from '../domain/garminSets';
+import { mergeWatchDays, type WatchDays } from '../domain/burned';
 import type { SessionLog } from '../domain/types';
 
 export const GARMIN_KEY_STORAGE = 'tms.garmin.v1';
@@ -18,6 +19,8 @@ export interface GarminLink {
   /** only workouts started from here on are sent */
   since: number;
   items: Record<string, SyncItem>;
+  /** calories burned per day, from the watch */
+  days?: WatchDays;
   /** the inbox refused the code */
   badCode?: boolean;
 }
@@ -96,6 +99,18 @@ export async function syncOnce(
     // no signal: the next sync tries again
   }
   return { ...link, items, badCode };
+}
+
+/** Collect the calories the watch counted. Never throws; an inbox from before this existed answers 404. */
+export async function readWatchDays(link: GarminLink, doFetch: typeof fetch = fetch): Promise<GarminLink> {
+  try {
+    const r = await doFetch(`${link.url}/days`, { headers: { authorization: `Bearer ${link.code}` } });
+    if (!r.ok) return link;
+    const days = mergeWatchDays(link.days, ((await r.json()) as { days?: unknown }).days);
+    return JSON.stringify(days) === JSON.stringify(link.days ?? {}) ? link : { ...link, days };
+  } catch {
+    return link;
+  }
 }
 
 const NOTES: Record<string, string> = {

@@ -1,5 +1,5 @@
 import worker, { type Env } from '../../garmin-sync/inbox/worker';
-import { hasPending, parseSetupCode, syncOnce, syncText, type GarminLink } from '../../src/platform/garminSync';
+import { hasPending, parseSetupCode, readWatchDays, syncOnce, syncText, type GarminLink } from '../../src/platform/garminSync';
 import type { SessionLog } from '../../src/domain/types';
 
 const CODE = 'a'.repeat(48);
@@ -78,4 +78,15 @@ test('the inbox refuses junk', async () => {
 test('setup code', () => {
   expect(parseSetupCode(` ${URL_}/#${CODE}\n`)).toEqual({ url: URL_, code: CODE });
   for (const bad of ['', 'hello', URL_, `http://x.dev/#${CODE}`, `${URL_}/#short`]) expect(parseSetupCode(bad)).toBeNull();
+});
+
+test('calories the watch counted reach the app; an inbox without them changes nothing', async () => {
+  const { send, mac } = inbox();
+  expect(await readWatchDays(link(), send)).toEqual(link());
+  await mac('PUT', '/days', { days: { '2026-12-31': { active: 117, until: 5 } } });
+  const l = await readWatchDays(link(), send);
+  expect(l.days).toEqual({ '2026-12-31': { active: 117, until: 5 } });
+  expect(await readWatchDays(l, send)).toBe(l);
+  expect((await mac('PUT', '/days', { days: [] })).status).toBe(400);
+  expect(await readWatchDays(l, (async () => new Response('{}', { status: 404 })) as typeof fetch)).toBe(l);
 });

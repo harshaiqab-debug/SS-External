@@ -26,6 +26,8 @@ const KCAL_PER_KG = 7700;
 const PROTEIN_PER_KG = 1.6;
 /** day's use as a multiple of rest, for work that is mostly sitting, mixed, or on your feet */
 const ACTIVITY: Record<Activity, number> = { sitting: 1.4, mixed: 1.6, active: 1.8 };
+/** with a watch counting movement: about 0.05 less than a sitting day, because those calories are added as they are burned */
+const ACTIVITY_TRACKED = 1.35;
 /** commonly used lower limits for eating less without a doctor or dietitian */
 const FLOOR: Record<Sex, number> = { female: 1200, male: 1500 };
 /** below this body mass index no deficit is suggested */
@@ -56,12 +58,20 @@ export function sanitizeFood(raw: unknown): FoodState | undefined {
 
 const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86_400_000;
 
+/** Movement counted day by day, on top of the target. */
+export interface Movement {
+  /** by a watch, so the formula must not count ordinary movement as well */
+  tracked: boolean;
+  on: (date: string) => number;
+}
+const NO_MOVEMENT: Movement = { tracked: false, on: () => 0 };
+
 /**
- * What the body really uses a day, from food logged and how the weight moved over the last four weeks.
+ * What the body really uses a day without counted movement, from food logged and how the weight moved over the last four weeks.
  * Looks back from a fixed day every two weeks, so the target doesn't wobble daily.
  * undefined = not enough logged to say.
  */
-export function measuredUse(meals: Meal[], weights: WeighIn[], today: string): number | undefined {
+export function measuredUse(meals: Meal[], weights: WeighIn[], today: string, move = NO_MOVEMENT): number | undefined {
   const until = addDays(today, -1 - (dayNumber(today) % 14));
   const used = weights.filter((w) => w.date <= until && w.date > addDays(until, -28));
   if (used.length < 6) return undefined;
@@ -71,7 +81,7 @@ export function measuredUse(meals: Meal[], weights: WeighIn[], today: string): n
   const eaten: number[] = [];
   for (let d = from; d <= used[used.length - 1].date; d = addDays(d, 1)) {
     const { kcal } = dayTotals(meals, d);
-    if (kcal > 0) eaten.push(kcal);
+    if (kcal > 0) eaten.push(kcal - move.on(d));
   }
   if (eaten.length < 0.8 * (span + 1)) return undefined;
   const xs = used.map((w) => dayNumber(w.date));
@@ -82,6 +92,7 @@ export function measuredUse(meals: Meal[], weights: WeighIn[], today: string): n
 }
 
 export interface Targets {
+  /** before the calories burned by moving are added */
   kcal?: number;
   protein?: number;
   /** how the calorie target came about */
@@ -92,15 +103,15 @@ export interface Targets {
   lowest?: boolean;
 }
 
-export function targetsFor(p: FoodProfile, weightKg: number | undefined, meals: Meal[], weights: WeighIn[], today: string): Targets {
+export function targetsFor(p: FoodProfile, weightKg: number | undefined, meals: Meal[], weights: WeighIn[], today: string, move = NO_MOVEMENT): Targets {
   const protein = p.proteinTarget ?? (weightKg ? Math.round((PROTEIN_PER_KG * weightKg) / 5) * 5 : undefined);
   if (p.kcalTarget) return { kcal: p.kcalTarget, protein, basis: 'typed' };
   const age = p.birthYear ? Number(today.slice(0, 4)) - p.birthYear : 0;
   if (!weightKg || !p.heightCm || !p.sex || !p.activity || age < 18) return { protein };
   // Mifflin-St Jeor
   const rest = 10 * weightKg + 6.25 * p.heightCm - 5 * age + (p.sex === 'male' ? 5 : -161);
-  const formula = rest * ACTIVITY[p.activity];
-  const measured = measuredUse(meals, weights, today);
+  const formula = rest * (move.tracked ? ACTIVITY_TRACKED : ACTIVITY[p.activity]);
+  const measured = measuredUse(meals, weights, today, move);
   // food logs usually miss something, so the measurement only moves the estimate, by at most 20%
   const use = measured === undefined ? formula : Math.min(1.2 * formula, Math.max(0.8 * formula, (formula + measured) / 2));
   const steady = weightKg / (p.heightCm / 100) ** 2 < LEAN_BMI;

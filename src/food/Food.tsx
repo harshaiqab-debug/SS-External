@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import type { Burned } from '../domain/burned';
 import { foodBetween, LIMITS, MAX_NOTES, microNeeds, MICROS, type Activity, type FoodProfile, type Sex, type Targets } from '../domain/food';
 import { dayTotals, portionOf, sumNutrients, withPortion, type Meal } from '../domain/meal';
 import { addDays, mondayOf } from '../domain/stats';
@@ -9,6 +10,8 @@ interface FoodProps {
   meals: Meal[];
   profile: FoodProfile;
   targets: Targets;
+  /** calories burned by moving, which come on top of the target */
+  burned: (date: string) => Burned;
   today: string;
   weightKg?: number;
   sync: { connected: boolean; badCode: boolean; offline: boolean; connect: (code: string) => boolean; disconnect: () => void };
@@ -298,7 +301,7 @@ function Setup({ profile, targets, weightKg, sync, onProfile, onClose }: Pick<Fo
 
       <section className="setting">
         <h2 className="setting-title">About you</h2>
-        <p className="muted">Used to work out your daily targets. Only the targets leave this phone.</p>
+        <p className="muted">Used to work out your daily targets. Only the targets and the calories you burned go to your food connector.</p>
         <div className="food-form">
           {field('heightCm', 'Height (cm)')}
           {field('birthYear', 'Year of birth')}
@@ -338,6 +341,7 @@ function Setup({ profile, targets, weightKg, sync, onProfile, onClose }: Pick<Fo
           {targets.basis === 'measured' && `${num(targets.kcal!)} kcal, adjusted by your weigh-ins and the food you logged.`}
           {targets.basis === 'typed' && 'You set the calories yourself.'}
           {!targets.basis && 'Fill in “About you”, or type your own target.'}
+          {targets.kcal ? ' Calories you burn by moving are added each day.' : ''}
           {targets.protein ? ` Protein: ${targets.protein} g.` : ''}
         </p>
         <div className="food-form">
@@ -349,7 +353,7 @@ function Setup({ profile, targets, weightKg, sync, onProfile, onClose }: Pick<Fo
   );
 }
 
-export function Food({ meals, profile, targets, today, weightKg, sync, onSaveMeal, onProfile, onBack }: FoodProps) {
+export function Food({ meals, profile, targets, burned, today, weightKg, sync, onSaveMeal, onProfile, onBack }: FoodProps) {
   /** null = today, so the screen follows midnight */
   const [otherDay, setOtherDay] = useState<string | null>(null);
   const [setup, setSetup] = useState(false);
@@ -358,7 +362,9 @@ export function Food({ meals, profile, targets, today, weightKg, sync, onSaveMea
   const date = otherDay ?? today;
   const go = (d: string) => setOtherDay(d >= today ? null : d);
   const total = dayTotals(meals, date);
-  const left = leftText(total.kcal, targets.kcal);
+  const moved = burned(date);
+  const goal = targets.kcal && targets.kcal + moved.kcal;
+  const left = leftText(total.kcal, goal);
   const list = meals.filter((m) => !m.deleted && m.date === date).sort((a, b) => (a.time ?? '').localeCompare(b.time ?? '') || a.updatedAt - b.updatedAt);
   const from = mondayOf(date);
   const week = foodBetween(meals, from, addDays(from, 6), today);
@@ -396,10 +402,18 @@ export function Food({ meals, profile, targets, today, weightKg, sync, onSaveMea
           <span>Calories</span>
           <strong>
             {num(total.kcal)}
-            {targets.kcal ? ` of ${num(targets.kcal)}` : ''} kcal
+            {goal ? ` of ${num(goal)}` : ''} kcal
           </strong>
         </p>
-        {targets.kcal && <Meter value={total.kcal} max={targets.kcal} />}
+        {goal && <Meter value={total.kcal} max={goal} />}
+        {(moved.watch || moved.workouts) && (
+          <small className="food-burned">
+            {targets.kcal ? `${num(targets.kcal)} plus ` : ''}
+            {num(moved.kcal)} burned by moving, from {moved.watch ? 'Garmin' : ''}
+            {moved.watch && moved.workouts ? ' and ' : ''}
+            {moved.workouts ? 'your workout' : ''}
+          </small>
+        )}
         <p>
           <span>Protein</span>
           <strong>
@@ -469,7 +483,7 @@ export function Food({ meals, profile, targets, today, weightKg, sync, onSaveMea
           </svg>
           <p className="dash-note">
             {week.average
-              ? `Average ${num(week.average.kcal)} kcal and ${num(week.average.protein)} g protein a day.${targets.kcal ? ' The line is your target.' : ''}`
+              ? `Average ${num(week.average.kcal)} kcal and ${num(week.average.protein)} g protein a day.${targets.kcal ? ' The line is your target before burned calories.' : ''}`
               : 'The average appears after your first full day.'}
           </p>
         </section>

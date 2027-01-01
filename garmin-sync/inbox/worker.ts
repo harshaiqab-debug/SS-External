@@ -1,6 +1,7 @@
 /**
  * Private inbox between the strength app and the helper on the Mac (Cloudflare Worker + KV).
- * It holds finished workouts until the helper has put them into Garmin. It never sees a Garmin login.
+ * It holds finished workouts until the helper has put them into Garmin, and the calories the watch
+ * counted per day on their way to the app. It never sees a Garmin login.
  */
 export interface Kv {
   get(key: string): Promise<string | null>;
@@ -67,6 +68,18 @@ export default {
       const ids = (url.searchParams.get('ids') ?? '').split(',').filter((x) => ID.test(x)).slice(0, 40);
       const found = await Promise.all(ids.map(async (x) => [x, await env.INBOX.get(`s:${x}`)] as const));
       return reply(200, { status: Object.fromEntries(found.filter(([, s]) => s).map(([x, s]) => [x, JSON.parse(s!)])) });
+    }
+    // calories burned per day: all days in one entry, so that reading and writing stay cheap
+    if (kind === 'days' && !id) {
+      if (req.method === 'GET') return reply(200, JSON.parse((await env.INBOX.get('days')) ?? '{"days":{}}'));
+      if (req.method === 'PUT') {
+        const text = await req.text();
+        if (text.length > MAX_BYTES) return reply(413, { error: 'too big' });
+        const days = parse(text)?.days;
+        if (typeof days !== 'object' || days === null || Array.isArray(days)) return reply(400, { error: 'not days' });
+        await env.INBOX.put('days', JSON.stringify({ days }), { expirationTtl: KEEP_SECONDS });
+        return reply(200, { ok: true });
+      }
     }
     if (req.method === 'PUT' && ID.test(id ?? '') && (kind === 'workouts' || kind === 'status')) {
       const text = await req.text();

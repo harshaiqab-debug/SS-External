@@ -5,8 +5,13 @@
   margin: 0;
   font-size: 15px;
 }
-.food-day .food-meter + p {
+.food-day .food-meter + p,
+.food-day .food-burned + p {
   margin-top: var(--space-3);
+}
+.food-burned {
+  display: block;
+  margin-top: 6px;
 }
 .food-meter {
   height: 10px;

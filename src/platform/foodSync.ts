@@ -63,7 +63,7 @@ export interface FoodSyncResult {
 export async function foodSyncOnce(
   link: FoodLink,
   meals: Meal[],
-  targets: { kcal?: number; protein?: number; notes?: string; timeZone?: string },
+  targets: { kcal?: number; protein?: number; burned?: Record<string, number>; notes?: string; timeZone?: string },
   doFetch: typeof fetch = fetch,
 ): Promise<FoodSyncResult> {
   const out: FoodSyncResult = { news: [], sent: {}, rev: link.rev, sentTargets: link.sentTargets, badCode: false, offline: false };
