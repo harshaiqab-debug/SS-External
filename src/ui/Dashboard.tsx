@@ -13,13 +13,18 @@ import {
   type Totals,
 } from '../domain/stats';
 import { logKcal } from '../domain/calories';
-import type { DayType, SessionLog } from '../domain/types';
+import type { DayType, SessionLog, WeighIn } from '../domain/types';
 import { DAY_LABEL, prettyDate, targetText, variationName } from './format';
+import { WeightCard } from './WeightCard';
 
 interface DashboardProps {
   history: SessionLog[];
   today: string;
   weightKg?: number;
+  /** daily weigh-ins, oldest first */
+  weights?: WeighIn[];
+  onSaveWeight?: (w: WeighIn) => void;
+  onRemoveWeight?: (date: string) => void;
   onBack: () => void;
   /** export one workout as a Garmin .fit file */
   onExport?: (log: SessionLog) => Promise<string>;
@@ -209,7 +214,7 @@ function diffText(cur: Totals, prev: Totals) {
   return { workouts: `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}`, minutes: `${m >= 0 ? '+' : '−'}${Math.abs(m)} min` };
 }
 
-export function Dashboard({ history, today, weightKg, onBack, onExport, garminStatus }: DashboardProps) {
+export function Dashboard({ history, today, weightKg, weights = [], onSaveWeight, onRemoveWeight, onBack, onExport, garminStatus }: DashboardProps) {
   const [tab, setTab] = useState<Tab>('week');
   const [exportStatus, setExportStatus] = useState<Record<string, string>>({});
   const [exporting, setExporting] = useState<string | null>(null);
@@ -338,6 +343,10 @@ export function Dashboard({ history, today, weightKg, onBack, onExport, garminSt
             </div>
             <Legend />
           </Card>
+        )}
+
+        {onSaveWeight && onRemoveWeight && (
+          <WeightCard weights={weights} today={today} range={range} period={period} onSave={onSaveWeight} onRemove={onRemoveWeight} />
         )}
 
         <Card label="Calories">
