@@ -15,6 +15,10 @@ import { isStandalone, shouldShowInstallHint } from '../platform/install';
 import { keepAwake } from '../platform/wakeLock';
 import { startUpdateChecks, useUpdateAvailable } from '../platform/updates';
 import { loadState, requestPersistence, saveState } from '../storage/store';
+import { targetsFor } from '../domain/food';
+import { Food, leftText } from '../food/Food';
+import { useFoodSync } from '../food/useFoodSync';
+import { dayTotals, type Meal } from '../domain/meal';
 import { Done } from './Done';
 import { Dashboard } from './Dashboard';
 import { Home } from './Home';
@@ -40,12 +44,15 @@ type Screen =
   | { name: 'done'; result: PlayerState; logId: string; progressBefore: ProgressState; seconds: number; kcal: number }
   | { name: 'dashboard' }
   | { name: 'settings' }
+  | { name: 'food' }
   | { name: 'evaluation' };
 
 interface AppProps {
   storage?: Storage;
   now?: () => Date;
 }
+
+const NO_MEALS: Meal[] = [];
 
 /** Once per gap, step every exercise back after more than GAP_DAYS off. */
 function easeIfLongGap(s: AppState, today: string): AppState {
@@ -90,6 +97,30 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
   useEffect(() => saveState(state, storage), [state, storage]);
   const weightKg = currentWeight(state.weights, state.settings.weightKg);
   const garmin = useGarminSync(storage, state.history, weightKg, screen.name === 'player');
+
+  const meals = state.food?.meals ?? NO_MEALS;
+  const foodProfile = state.food?.profile ?? {};
+  const foodTargets = useMemo(
+    () => targetsFor(state.food?.profile ?? {}, weightKg, state.food?.meals ?? [], state.weights ?? [], today),
+    [state.food, state.weights, weightKg, today],
+  );
+  const setMeals = (change: (m: Meal[]) => Meal[]) =>
+    setState((s) => ({ ...s, food: { profile: s.food?.profile ?? {}, meals: change(s.food?.meals ?? []) } }));
+  const foodSync = useFoodSync(
+    storage,
+    meals,
+    { kcal: foodTargets.kcal, protein: foodTargets.protein, notes: foodProfile.notes },
+    setMeals,
+    screen.name === 'food',
+  );
+  const saveMeal = (m: Omit<Meal, 'updatedAt'>) => {
+    const before = meals.find((x) => x.id === m.id);
+    const meal: Meal = { ...m, updatedAt: Math.max(Date.now(), (before?.updatedAt ?? 0) + 1) };
+    const others = (list: Meal[]) => list.filter((x) => x.id !== m.id);
+    // a deleted meal stays, hidden, until Claude's side knows it is gone
+    setMeals((list) => (meal.deleted && !foodSync.connected ? others(list) : [...others(list), meal]));
+    foodSync.changed(meal);
+  };
   const [updateAvailable, applyUpdate] = useUpdateAvailable();
   useEffect(() => {
     startUpdateChecks();
@@ -259,6 +290,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           today={today}
           weightKg={weightKg}
           weights={state.weights}
+          meals={meals}
           onSaveWeight={(w) => setState((s) => ({ ...s, weights: setWeighIn(s.weights ?? [], w) }))}
           onRemoveWeight={(date) => setState((s) => ({ ...s, weights: removeWeighIn(s.weights ?? [], date) }))}
           onBack={() => setScreen({ name: 'home' })}
@@ -271,8 +303,26 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
         <Settings
           state={state}
           today={today}
-          onChange={setState}
+          onChange={(next) => {
+            // a backup was imported
+            if (next.food !== state.food) foodSync.restart(next.food?.meals ?? []);
+            setState(next);
+          }}
           garmin={{ connected: garmin.connected, badCode: garmin.badCode, connect: (t) => garmin.connect(t, now()), disconnect: garmin.disconnect }}
+          onBack={() => setScreen({ name: 'home' })}
+        />
+      );
+    case 'food':
+      return (
+        <Food
+          meals={meals}
+          profile={foodProfile}
+          targets={foodTargets}
+          today={today}
+          weightKg={weightKg}
+          sync={foodSync}
+          onSaveMeal={saveMeal}
+          onProfile={(profile) => setState((s) => ({ ...s, food: { meals: s.food?.meals ?? [], profile } }))}
           onBack={() => setScreen({ name: 'home' })}
         />
       );
@@ -302,6 +352,8 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           onStart={startWorkout}
           onDashboard={() => setScreen({ name: 'dashboard' })}
           onSettings={() => setScreen({ name: 'settings' })}
+          foodLeft={meals.some((m) => !m.deleted) ? leftText(dayTotals(meals, today).kcal, foodTargets.kcal) : undefined}
+          onFood={() => setScreen({ name: 'food' })}
           onEvaluation={() => setScreen({ name: 'evaluation' })}
         />
       );
