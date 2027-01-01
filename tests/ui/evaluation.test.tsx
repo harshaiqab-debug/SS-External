@@ -19,9 +19,10 @@ const movie = () => new File(['x'], 'squat.mov', { type: 'video/quicktime' });
 const open = (read: () => Promise<ReturnType<typeof clip>>) =>
   render(<Evaluation storage={localStorage} now={() => new Date(2026, 11, 31)} onBack={() => {}} read={read as never} />);
 
-test('opens from Home and back, leaving the app’s own data untouched', async () => {
+test('opens from Workout and back, leaving the app’s own data untouched', async () => {
   render(<App storage={localStorage} now={() => new Date(2026, 11, 31)} />);
   const before = localStorage.getItem(STORAGE_KEY);
+  await user.click(screen.getByRole('button', { name: 'Workout' }));
   await user.click(screen.getByRole('button', { name: /exercise evaluation/i }));
   expect(await screen.findByRole('heading', { level: 1, name: 'Exercise evaluation' })).toBeInTheDocument();
   await user.type(screen.getByLabelText(/your height/i), '178');

@@ -15,6 +15,7 @@ test('checks a clip on the device, then again with no signal', async ({ page, co
   for (const offline of [false, true]) {
     await context.setOffline(offline);
     await page.reload();
+    await page.getByRole('button', { name: 'Workout', exact: true }).click();
     await page.getByRole('button', { name: /exercise evaluation/i }).click();
     await page.getByRole('button', { name: 'Goblet squat', exact: true }).click();
     await page.locator('input[type=file]').setInputFiles('e2e/fixtures/goblet-squat.webm');

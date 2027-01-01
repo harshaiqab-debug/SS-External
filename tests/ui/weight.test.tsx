@@ -9,7 +9,6 @@ const open = async (weights?: WeighIn[]) => {
   localStorage.clear();
   saveState({ ...defaultState(), ...(weights ? { weights } : {}) });
   render(<App now={() => new Date(2026, 11, 31, 9)} />); // a Thursday
-  await user.click(screen.getByRole('button', { name: 'Dashboard' }));
   return screen.getByRole('region', { name: 'Weight' });
 };
 const stored = () => loadState().weights;
@@ -60,7 +59,6 @@ test('the card follows the chosen week or month and shows the change', async () 
 
 test('settings points to the weigh-ins once there are some', async () => {
   await open([{ date: '2026-12-31', kg: 73.5 }]);
-  await user.click(screen.getByRole('button', { name: 'Back' }));
   await user.click(screen.getByRole('button', { name: 'Settings' }));
   expect(screen.getByText(/latest weigh-in, 73\.5 kg/)).toBeInTheDocument();
 });

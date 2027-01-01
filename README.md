@@ -27,7 +27,7 @@ harder as you get stronger.
 
 ## Exercise evaluation (beta)
 
-Open **Exercise evaluation** at the bottom of Home, pick an exercise, and choose or
+Open **Exercise evaluation** at the bottom of **Workout**, pick an exercise, and choose or
 film a clip from the side. It finds each rep, scores it out of 100 and shows
 what to fix, with the coaching drawn on your own video. It covers the push-up,
 bent-over row, goblet squat, dumbbell Romanian deadlift and plank.

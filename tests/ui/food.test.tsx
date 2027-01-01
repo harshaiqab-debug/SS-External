@@ -68,8 +68,8 @@ test('connect, set a target, and a meal told to Claude shows up; a change goes b
   await vi.waitFor(async () => expect((await c.tool('get_day', { date: today })).text).toContain('No meals saved'));
   await vi.waitFor(() => expect(loadState(localStorage).food?.meals).toEqual([]));
 
-  await user.click(screen.getByRole('button', { name: 'Back' }));
-  expect(screen.getByRole('button', { name: /Food today/ })).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Dashboard' }));
+  expect(screen.getByRole('region', { name: 'Calories today' })).toHaveTextContent('Eaten0Burned0Left2,000');
 });
 
 test('calories burned raise what is left, here and for Claude', async () => {
@@ -88,7 +88,6 @@ test('calories burned raise what is left, here and for Claude', async () => {
     expect((await c.tool('get_day', { date: today })).text).toContain('1797 kcal left of 2017 (1900 plus 117 burned by moving)'),
   );
 
-  await user.click(screen.getByRole('button', { name: 'Back' }));
   await user.click(screen.getByRole('button', { name: 'Dashboard' }));
   const card = screen.getByRole('region', { name: 'Calories today' });
   expect(card).toHaveTextContent('Eaten220Burned117Left1,797');

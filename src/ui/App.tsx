@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { generateWorkout } from '../domain/generator';
 import { burnedOn, isTracked } from '../domain/burned';
 import { estimateKcal } from '../domain/calories';
@@ -18,22 +18,25 @@ import { keepAwake } from '../platform/wakeLock';
 import { startUpdateChecks, useUpdateAvailable } from '../platform/updates';
 import { loadState, requestPersistence, saveState } from '../storage/store';
 import { targetsFor } from '../domain/food';
-import { Food, leftText } from '../food/Food';
+import { Food } from '../food/Food';
 import { useFoodSync } from '../food/useFoodSync';
-import { dayTotals, type Meal } from '../domain/meal';
+import type { Meal } from '../domain/meal';
 import { Done } from './Done';
 import { Dashboard } from './Dashboard';
-import { Home } from './Home';
+import { Notices } from './Notices';
 import { Player } from './Player';
 import { Settings } from './Settings';
+import { TabBar, type Tab } from './TabBar';
+import { TodayCard } from './TodayCard';
 import { useGarminSync } from './useGarminSync';
+import { WorkoutTab } from './WorkoutTab';
 import './styles.css';
 
 // Beta, kept apart from the rest of the app: loaded only when opened, with its own storage.
 const Evaluation = lazy(() => import('../evaluation/Evaluation'));
 
 type Screen =
-  | { name: 'home' }
+  | { name: Tab }
   | {
       name: 'player';
       workout: Workout;
@@ -44,9 +47,6 @@ type Screen =
       introsSeenAtStart: Record<string, number>;
     }
   | { name: 'done'; result: PlayerState; logId: string; progressBefore: ProgressState; seconds: number; kcal: number }
-  | { name: 'dashboard' }
-  | { name: 'settings' }
-  | { name: 'food' }
   | { name: 'evaluation' };
 
 interface AppProps {
@@ -77,7 +77,17 @@ const newId = () =>
 export function App({ storage = localStorage, now = () => new Date() }: AppProps) {
   const [today, setToday] = useState(() => localDate(now()));
   const [state, setState] = useState<AppState>(() => initialState(storage, today));
-  const [screen, setScreen] = useState<Screen>({ name: 'home' });
+  const [screen, setScreen] = useState<Screen>({ name: 'dashboard' });
+  /** goes up with every tab tap, so tapping the open tab starts it afresh */
+  const [visit, setVisit] = useState(0);
+  const open = (name: Tab) => {
+    setScreen({ name });
+    setVisit((v) => v + 1);
+  };
+  // every screen opens at its top, not where the last one was scrolled to
+  useLayoutEffect(() => {
+    window.scrollTo?.(0, 0);
+  }, [screen.name, visit]);
   const [extendToday, setExtendToday] = useState(false);
   const releaseWake = useRef<(() => void) | null>(null);
   const wakeToken = useRef(0);
@@ -122,7 +132,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
     meals,
     { kcal: foodTargets.kcal, protein: foodTargets.protein, burned: burnedLately, notes: foodProfile.notes },
     setMeals,
-    screen.name === 'food',
+    screen.name === 'food' || screen.name === 'dashboard',
   );
   const saveMeal = (m: Omit<Meal, 'updatedAt'>) => {
     const before = meals.find((x) => x.id === m.id);
@@ -259,8 +269,28 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
       ),
     }));
     stopWake();
-    setScreen({ name: 'home' });
+    setScreen({ name: 'dashboard' });
   };
+
+  const doneToday = isDoneToday(state.history, today);
+  const notices = (
+    <Notices
+      showInstallHint={shouldShowInstallHint({
+        userAgent: navigator.userAgent,
+        standalone: isStandalone(),
+        dismissed: state.installHintDismissed,
+      })}
+      updateAvailable={updateAvailable}
+      onUpdate={applyUpdate}
+      onDismissInstallHint={() => setState((s) => ({ ...s, installHintDismissed: true }))}
+    />
+  );
+  const withTabs = (tab: Tab, section: ReactNode) => (
+    <div className="with-tabs">
+      <Fragment key={`${tab}-${visit}`}>{section}</Fragment>
+      <TabBar current={tab} onOpen={open} />
+    </div>
+  );
 
   switch (screen.name) {
     case 'player':
@@ -275,7 +305,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           onFinish={showDone}
           onQuit={() => {
             stopWake();
-            setScreen({ name: 'home' });
+            setScreen({ name: 'workout' });
           }}
         />
       );
@@ -295,8 +325,15 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
         />
       );
     case 'dashboard':
-      return (
+      return withTabs(
+        'dashboard',
         <Dashboard
+          top={
+            <>
+              {notices}
+              <TodayCard workout={workout} doneToday={doneToday} onStart={startWorkout} onOpen={() => open('workout')} />
+            </>
+          }
           history={state.history}
           today={today}
           weightKg={weightKg}
@@ -306,13 +343,13 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           targetKcal={foodTargets.kcal}
           onSaveWeight={(w) => setState((s) => ({ ...s, weights: setWeighIn(s.weights ?? [], w) }))}
           onRemoveWeight={(date) => setState((s) => ({ ...s, weights: removeWeighIn(s.weights ?? [], date) }))}
-          onBack={() => setScreen({ name: 'home' })}
           garminStatus={garmin.textFor}
           onExport={exportLog}
-        />
+        />,
       );
     case 'settings':
-      return (
+      return withTabs(
+        'settings',
         <Settings
           state={state}
           today={today}
@@ -322,11 +359,11 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
             setState(next);
           }}
           garmin={{ connected: garmin.connected, badCode: garmin.badCode, connect: (t) => garmin.connect(t, now()), disconnect: garmin.disconnect }}
-          onBack={() => setScreen({ name: 'home' })}
-        />
+        />,
       );
     case 'food':
-      return (
+      return withTabs(
+        'food',
         <Food
           meals={meals}
           profile={foodProfile}
@@ -337,39 +374,28 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           sync={foodSync}
           onSaveMeal={saveMeal}
           onProfile={(profile) => setState((s) => ({ ...s, food: { meals: s.food?.meals ?? [], profile } }))}
-          onBack={() => setScreen({ name: 'home' })}
-        />
+        />,
       );
     case 'evaluation':
       return (
         <Suspense fallback={<div className="screen sub" />}>
-          <Evaluation storage={storage} now={now} onBack={() => setScreen({ name: 'home' })} />
+          <Evaluation storage={storage} now={now} onBack={() => setScreen({ name: 'workout' })} />
         </Suspense>
       );
-    default:
-      return (
-        <Home
+    case 'workout':
+      return withTabs(
+        'workout',
+        <WorkoutTab
           workout={workout}
           extendable={extendable}
           extended={extendToday && extendable}
           onToggleExtend={() => setExtendToday((x) => !x)}
-          doneToday={isDoneToday(state.history, today)}
+          doneToday={doneToday}
           recentCount={completed.filter((h) => daysBetween(h.date, today) < 7).length}
-          showInstallHint={shouldShowInstallHint({
-            userAgent: navigator.userAgent,
-            standalone: isStandalone(),
-            dismissed: state.installHintDismissed,
-          })}
-          updateAvailable={updateAvailable}
-          onUpdate={applyUpdate}
-          onDismissInstallHint={() => setState((s) => ({ ...s, installHintDismissed: true }))}
+          notices={notices}
           onStart={startWorkout}
-          onDashboard={() => setScreen({ name: 'dashboard' })}
-          onSettings={() => setScreen({ name: 'settings' })}
-          foodLeft={meals.some((m) => !m.deleted) ? leftText(dayTotals(meals, today).kcal, foodTargets.kcal && foodTargets.kcal + burned(today).kcal) : undefined}
-          onFood={() => setScreen({ name: 'food' })}
           onEvaluation={() => setScreen({ name: 'evaluation' })}
-        />
+        />,
       );
   }
 }
