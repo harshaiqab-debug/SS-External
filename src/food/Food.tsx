@@ -3,7 +3,7 @@ import type { Burned } from '../domain/burned';
 import { foodBetween, LIMITS, MAX_NOTES, microNeeds, MICROS, type Activity, type FoodProfile, type Sex, type Targets } from '../domain/food';
 import { dayTotals, portionOf, sumNutrients, withPortion, type Meal } from '../domain/meal';
 import { addDays, mondayOf } from '../domain/stats';
-import { prettyDate } from '../ui/format';
+import { prettyDate, timeOfDay } from '../ui/format';
 import './food.css';
 
 interface FoodProps {
@@ -405,7 +405,7 @@ export function Food({ meals, profile, targets, burned, today, weightKg, sync, o
         {(moved.watch || moved.workouts) && (
           <small className="food-burned">
             {targets.kcal ? `${num(targets.kcal)} plus ` : ''}
-            {num(moved.kcal)} burned by moving, from {moved.watch ? 'Garmin' : ''}
+            {num(moved.kcal)} burned by moving, from {moved.watch ? `Garmin${moved.until && date === today ? ` up to ${timeOfDay(moved.until)}` : ''}` : ''}
             {moved.watch && moved.workouts ? ' and ' : ''}
             {moved.workouts ? 'your workout' : ''}
           </small>

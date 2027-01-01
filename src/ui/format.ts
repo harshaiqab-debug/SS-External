@@ -22,6 +22,9 @@ export function targetText(e: Pick<PlannedExercise, 'target' | 'perSide'>): stri
   return e.perSide ? `${base} each side` : base;
 }
 
+/** a moment (ms) as local HH:MM */
+export const timeOfDay = (ms: number) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
 export function clock(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;

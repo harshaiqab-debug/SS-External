@@ -17,7 +17,7 @@ import { foodBetween } from '../domain/food';
 import { dayTotals, type Meal } from '../domain/meal';
 import { logKcal } from '../domain/calories';
 import type { DayType, SessionLog, WeighIn } from '../domain/types';
-import { DAY_LABEL, prettyDate, targetText, variationName } from './format';
+import { DAY_LABEL, prettyDate, targetText, timeOfDay, variationName } from './format';
 import { WeightCard } from './WeightCard';
 
 interface DashboardProps {
@@ -245,7 +245,7 @@ function CaloriesToday({ eaten, burned, target }: { eaten: number; burned: Burne
       </dl>
       <p className="dash-note">
         {burned.watch
-          ? `Burned: ${num(moving)} from steps and daily movement${burned.steps === undefined ? '' : ` (${num(burned.steps)} steps)`}, ${num(burned.trained)} from workouts. Garmin’s count, without what your body uses at rest.`
+          ? `Burned: ${num(moving)} from steps and daily movement${burned.steps === undefined ? '' : ` (${num(burned.steps)} steps)`}, ${num(burned.trained)} from workouts. Garmin’s count${burned.until ? ` up to ${timeOfDay(burned.until)}, your watch’s last sync` : ''}, without what your body uses at rest.`
           : burned.workouts
             ? 'Burned in your workout. Nothing from Garmin yet today.'
             : 'Nothing burned yet from Garmin or a workout today.'}

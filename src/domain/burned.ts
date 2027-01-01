@@ -19,6 +19,8 @@ export interface Burned {
   trained: number;
   steps?: number;
   watch: boolean;
+  /** ms: how far the watch's data goes */
+  until?: number;
   workouts: boolean;
 }
 
@@ -55,6 +57,7 @@ export function burnedOn(date: string, days: WatchDays, history: SessionLog[], w
     trained: Math.round((watch?.trained ?? 0) + workouts),
     ...(watch?.steps !== undefined ? { steps: watch.steps } : {}),
     watch: !!watch,
+    ...(watch ? { until: watch.until } : {}),
     workouts: extra.length > 0,
   };
 }
