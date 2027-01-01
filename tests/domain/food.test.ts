@@ -1,4 +1,5 @@
 import { foodBetween, measuredUse, microNeeds, sanitizeFood, targetsFor, type FoodProfile } from '../../src/domain/food';
+import { burnedOn, isTracked, mergeWatchDays } from '../../src/domain/burned';
 import { mergeMeals, portionOf, withPortion, type Meal } from '../../src/domain/meal';
 import { addDays } from '../../src/domain/stats';
 import { defaultState, exportState, importState } from '../../src/storage/store';
@@ -29,6 +30,27 @@ test('weigh-ins correct the target, steadily for two weeks at a time', () => {
   const stable = weights.map((w) => ({ ...w, kg: 80 }));
   const kcal = Array.from({ length: 15 }, (_, i) => targetsFor(me, 80, meals, stable, addDays(today, i - 14)).kcal);
   expect(new Set(kcal)).toEqual(new Set([1800]));
+});
+
+test('movement is added once: by the day, not in the target too', () => {
+  const on = () => 100;
+  // rest 1699 × 1.35 − 400; whatever the days are like, the watch counts that part
+  expect(targetsFor({ ...me, activity: 'active' }, 80, [], [], today, { tracked: true, on }).kcal).toBe(1900);
+  const days = Array.from({ length: 45 }, (_, i) => addDays(today, -i));
+  const weights = days.map((date) => ({ date, kg: 80 })).reverse();
+  expect(measuredUse(days.map((d) => meal(d, 2000)), weights, today, { tracked: true, on })).toBeCloseTo(1900, 0);
+});
+
+test('a workout counts on top of the watch only until the watch has sent it', () => {
+  const startedAt = Date.parse('2026-11-28T10:00:00Z');
+  const log = { id: 'a', date: today, startedAt, durationSeconds: 1200, kcal: 98, completed: true, dayType: 'push' as const, exercises: [{ setsDone: 2 }] as never };
+  expect(burnedOn(today, {}, [log])).toEqual({ kcal: 70, trained: 70, watch: false, workouts: true });
+  expect(burnedOn(today, { [today]: { active: 30, until: startedAt, trained: 5, steps: 900 } }, [log])).toEqual({ kcal: 100, trained: 75, steps: 900, watch: true, workouts: true });
+  expect(burnedOn(today, { [today]: { active: 90, until: startedAt + 1_200_000 } }, [log])).toEqual({ kcal: 90, trained: 0, watch: true, workouts: false });
+  expect(burnedOn('2026-11-27', {}, [log]).kcal).toBe(0);
+  const merged = mergeWatchDays({ '2026-11-27': { active: 5, until: 1 } }, { [today]: { active: 9, until: 2 }, x: { active: 1, until: 1 }, '2026-11-26': { active: -1, until: 1 }, '2026-11-25': null });
+  expect(Object.keys(merged)).toEqual(['2026-11-27', today]);
+  expect([isTracked(merged, today), isTracked(merged, '2026-12-20')]).toEqual([true, false]);
 });
 
 test('averages skip today and empty days', () => {

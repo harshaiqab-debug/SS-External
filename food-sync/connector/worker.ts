@@ -1,7 +1,7 @@
 /**
  * Private food log between Claude and the strength app (Cloudflare Worker + Durable Object).
  * Claude saves meals through a custom connector (MCP, at /mcp/<code>); the app collects them from /meals.
- * It holds meals and daily targets and the user's own food notes: no photos, no messages, no weight or height.
+ * It holds meals, daily targets, calories burned per day and the user's own food notes: no photos, no messages, no weight or height.
  */
 import { checkMeal, dayTotals, isDate, MEAL_ID, type Meal } from '../../src/domain/meal';
 
@@ -24,6 +24,8 @@ interface Saved {
 interface Settings {
   kcal?: number;
   protein?: number;
+  /** calories burned by moving on the last days: they come on top of `kcal` */
+  burned?: Record<string, number>;
   notes?: string;
   timeZone?: string;
 }
@@ -189,6 +191,8 @@ export class FoodLog {
       const s: Settings = {};
       if (typeof b.kcal === 'number') s.kcal = b.kcal;
       if (typeof b.protein === 'number') s.protein = b.protein;
+      if (typeof b.burned === 'object' && b.burned !== null)
+        s.burned = Object.fromEntries(Object.entries(b.burned).filter(([d, n]) => isDate(d) && typeof n === 'number' && n > 0).slice(0, 14));
       if (typeof b.notes === 'string') s.notes = b.notes.slice(0, 400);
       if (typeof b.timeZone === 'string' && validZone(b.timeZone)) s.timeZone = b.timeZone;
       await this.store.put({ settings: s });
@@ -278,10 +282,11 @@ export class FoodLog {
     const meals = (await this.saved()).map((s) => s.meal).filter((m) => !m.deleted && m.date === date);
     const goal = (await this.store.get<Settings>('settings')) ?? {};
     const t = dayTotals(meals, date);
+    const burned = goal.burned?.[date] ?? 0;
     const left = (have: number, want: number | undefined, unit: string) =>
       want === undefined ? '' : have <= want ? `, ${round(want - have)} ${unit} left of ${want}` : `, ${round(have - want)} ${unit} over ${want}`;
     const lines = [
-      `Total for ${date}: ${round(t.kcal)} kcal${left(t.kcal, goal.kcal, 'kcal')}; protein ${round(t.protein)} g${left(t.protein, goal.protein, 'g')}.`,
+      `Total for ${date}: ${round(t.kcal)} kcal${left(t.kcal, goal.kcal && goal.kcal + burned, 'kcal')}${goal.kcal && burned ? ` (${goal.kcal} plus ${burned} burned by moving)` : ''}; protein ${round(t.protein)} g${left(t.protein, goal.protein, 'g')}.`,
     ];
     if (list) {
       if (!meals.length) lines.push('No meals saved.');

@@ -21,7 +21,7 @@ test('week view shows this week totals in the headline and cards', () => {
   renderDash();
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/four workouts\.\s*forty-six minutes\./i);
   expect(screen.getByText('23 – 29 November')).toBeInTheDocument();
-  const kcal = screen.getByRole('region', { name: /calories/i });
+  const kcal = screen.getByRole('region', { name: /calories burned/i });
   expect(within(kcal).getByText('202')).toBeInTheDocument();
   const vs = screen.getByRole('region', { name: /vs last week/i });
   expect(within(vs).getByText('+3')).toBeInTheDocument();

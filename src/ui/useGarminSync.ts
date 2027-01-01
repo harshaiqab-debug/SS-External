@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SessionLog } from '../domain/types';
-import { hasPending, loadLink, parseSetupCode, saveLink, syncOnce, syncText, type GarminLink } from '../platform/garminSync';
+import { hasPending, loadLink, readWatchDays, parseSetupCode, saveLink, syncOnce, syncText, type GarminLink } from '../platform/garminSync';
 
 const POLL_MS = 60_000;
+const NO_DAYS = {};
 
 /** `paused` while a workout is running: Extend can still change it. */
 export function useGarminSync(storage: Storage, history: SessionLog[], weightKg: number | undefined, paused: boolean) {
@@ -22,12 +23,13 @@ export function useGarminSync(storage: Storage, history: SessionLog[], weightKg:
 
   const sync = useCallback(async () => {
     const { link: before, history: h, weightKg: kg, paused: p } = latest.current;
-    if (!before || p || busy.current || !hasPending(before, h)) return;
+    if (!before || p || busy.current) return;
     busy.current = true;
     try {
-      const after = await syncOnce(before, h, { weightKg: kg });
+      const sent = hasPending(before, h) ? await syncOnce(before, h, { weightKg: kg }) : before;
+      const after = sent.badCode ? sent : await readWatchDays(sent);
       // disconnected or reconnected meanwhile: that wins
-      if (latest.current.link === before) update(after);
+      if (after !== before && latest.current.link === before) update(after);
     } finally {
       busy.current = false;
     }
@@ -48,13 +50,14 @@ export function useGarminSync(storage: Storage, history: SessionLog[], weightKg:
 
   return {
     connected: link !== null,
+    days: link?.days ?? NO_DAYS,
     badCode: !!link?.badCode,
     /** false = that isn't a setup code */
     connect: (text: string, now: Date): boolean => {
       const parsed = parseSetupCode(text);
       if (!parsed) return false;
       const since = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-      update({ ...parsed, since: latest.current.link?.since ?? since, items: latest.current.link?.items ?? {} });
+      update({ ...parsed, since: latest.current.link?.since ?? since, items: latest.current.link?.items ?? {}, days: latest.current.link?.days });
       return true;
     },
     disconnect: () => update(null),

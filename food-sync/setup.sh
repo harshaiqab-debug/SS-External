@@ -2,6 +2,7 @@
 # Sets up the private food connector between Claude and the strength app. Safe to
 # run again: it updates the connector and keeps the code and the saved meals.
 #   ./setup.sh            install or update
+#   ./setup.sh update     only bring the connector up to date
 #   ./setup.sh newcode    make a new code, if the old one was seen by someone else
 set -euo pipefail
 cd "$(dirname "$0")/connector"
@@ -21,6 +22,7 @@ echo "1/3  Setting up your private food connector on Cloudflare (a browser windo
 npx --yes "$WRANGLER" whoami 2>/dev/null | grep -q "Account ID" || npx --yes "$WRANGLER" login
 rm -f "$DEST/deploy.log"
 WRANGLER_OUTPUT_FILE_PATH="$DEST/deploy.log" npx --yes "$WRANGLER" deploy
+[ "${1:-}" != "update" ] || { echo "The food connector is up to date."; exit 0; }
 printf '%s' "$CODE" | npx --yes "$WRANGLER" secret put CODE
 HOST="$(grep -Eo '[A-Za-z0-9.-]+\.workers\.dev' "$DEST/deploy.log" | head -1 || true)"
 [ -n "$HOST" ] || { echo "Cloudflare didn't give an address for the connector. Run this again."; exit 1; }
