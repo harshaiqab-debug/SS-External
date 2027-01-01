@@ -8,7 +8,6 @@ interface SettingsProps {
   state: AppState;
   today: string;
   onChange: (s: AppState) => void;
-  onBack: () => void;
 }
 
 function readFile(file: File): Promise<string> {
@@ -21,7 +20,7 @@ function readFile(file: File): Promise<string> {
   });
 }
 
-export function Settings({ garmin, state, today, onChange, onBack }: SettingsProps) {
+export function Settings({ garmin, state, today, onChange }: SettingsProps) {
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [weightText, setWeightText] = useState(state.settings.weightKg ? String(state.settings.weightKg) : '');
 
@@ -88,9 +87,6 @@ export function Settings({ garmin, state, today, onChange, onBack }: SettingsPro
   return (
     <div className="screen sub">
       <header className="sub-head">
-        <button className="text-button" onClick={onBack}>
-          Back
-        </button>
         <h1 className="display small">Settings</h1>
       </header>
 

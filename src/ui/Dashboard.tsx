@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { LADDERS } from '../domain/library';
 import {
   addDays,
@@ -34,7 +34,8 @@ interface DashboardProps {
   targetKcal?: number;
   onSaveWeight?: (w: WeighIn) => void;
   onRemoveWeight?: (date: string) => void;
-  onBack: () => void;
+  /** shown first: app news and today's workout */
+  top?: ReactNode;
   /** export one workout as a Garmin .fit file */
   onExport?: (log: SessionLog) => Promise<string>;
   /** how the automatic sending to Garmin is going for one workout */
@@ -259,7 +260,7 @@ function diffText(cur: Totals, prev: Totals) {
   return { workouts: `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}`, minutes: `${m >= 0 ? '+' : '−'}${Math.abs(m)} min` };
 }
 
-export function Dashboard({ history, today, weightKg, weights = [], meals = [], burned = nothingBurned, targetKcal, onSaveWeight, onRemoveWeight, onBack, onExport, garminStatus }: DashboardProps) {
+export function Dashboard({ history, today, weightKg, weights = [], meals = [], burned = nothingBurned, targetKcal, onSaveWeight, onRemoveWeight, top, onExport, garminStatus }: DashboardProps) {
   const [tab, setTab] = useState<Tab>('week');
   const [exportStatus, setExportStatus] = useState<Record<string, string>>({});
   const [exporting, setExporting] = useState<string | null>(null);
@@ -345,10 +346,11 @@ export function Dashboard({ history, today, weightKg, weights = [], meals = [], 
 
   return (
     <div className="screen dash">
-      <div className="dash-top">
-        <button className="text-button" onClick={onBack}>
-          Back
-        </button>
+      {top}
+      <CaloriesToday eaten={dayTotals(meals, today).kcal} burned={burned(today)} target={targetKcal} />
+
+      <div className="dash-top dash-period">
+        <h2 className="dash-section">Progress</h2>
         <div className="seg-control" role="group" aria-label="Period">
           <button aria-pressed={tab === 'week'} onClick={() => setTab('week')}>
             Week
@@ -412,8 +414,6 @@ export function Dashboard({ history, today, weightKg, weights = [], meals = [], 
         {onSaveWeight && onRemoveWeight && (
           <WeightCard weights={weights} today={today} range={range} period={period} onSave={onSaveWeight} onRemove={onRemoveWeight} />
         )}
-
-        {isCurrent && <CaloriesToday eaten={dayTotals(meals, today).kcal} burned={burned(today)} target={targetKcal} />}
 
         {eaten.average && (
           <Card label="Calories eaten" className="wide">

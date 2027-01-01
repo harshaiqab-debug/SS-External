@@ -17,7 +17,6 @@ interface FoodProps {
   sync: { connected: boolean; badCode: boolean; offline: boolean; connect: (code: string) => boolean; disconnect: () => void };
   onSaveMeal: (meal: Omit<Meal, 'updatedAt'>) => void;
   onProfile: (p: FoodProfile) => void;
-  onBack: () => void;
 }
 
 const WEEKDAY = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -353,7 +352,7 @@ function Setup({ profile, targets, weightKg, sync, onProfile, onClose }: Pick<Fo
   );
 }
 
-export function Food({ meals, profile, targets, burned, today, weightKg, sync, onSaveMeal, onProfile, onBack }: FoodProps) {
+export function Food({ meals, profile, targets, burned, today, weightKg, sync, onSaveMeal, onProfile }: FoodProps) {
   /** null = today, so the screen follows midnight */
   const [otherDay, setOtherDay] = useState<string | null>(null);
   const [setup, setSetup] = useState(false);
@@ -374,10 +373,7 @@ export function Food({ meals, profile, targets, burned, today, weightKg, sync, o
 
   return (
     <div className="screen dash food">
-      <div className="dash-top">
-        <button className="text-button" onClick={onBack}>
-          Back
-        </button>
+      <div className="dash-top food-top">
         <button className="text-button" onClick={() => setSetup(true)}>
           Food setup
         </button>

@@ -1,30 +1,23 @@
+import type { ReactNode } from 'react';
 import { Figure } from '../animation/Figure';
 import { BodyMap } from '../animation/BodyMap';
 import { muscleList, musclesFor } from '../domain/muscles';
 import type { Workout } from '../domain/types';
 import { DAY_FOCUS, DAY_LABEL, targetText, variationName } from './format';
 
-interface HomeProps {
+interface WorkoutTabProps {
   workout: Workout;
   extendable: boolean;
   extended: boolean;
   onToggleExtend: () => void;
   doneToday: boolean;
   recentCount: number;
-  showInstallHint: boolean;
-  updateAvailable: boolean;
-  onUpdate: () => void;
-  onDismissInstallHint: () => void;
+  notices: ReactNode;
   onStart: () => void;
-  onDashboard: () => void;
-  onSettings: () => void;
-  /** today's calories; undefined before any food was logged */
-  foodLeft?: { value: string; unit: string };
-  onFood: () => void;
   onEvaluation: () => void;
 }
 
-export function Home(p: HomeProps) {
+export function WorkoutTab(p: WorkoutTabProps) {
   const { workout } = p;
   const minutes = Math.max(1, Math.round(workout.estimatedSeconds / 60));
   const worked = musclesFor(workout.exercises.map((e) => e.variationId));
@@ -32,39 +25,7 @@ export function Home(p: HomeProps) {
 
   return (
     <div className="screen home">
-      <div className="home-top">
-        <nav className="home-links">
-          <button className="text-button" onClick={p.onDashboard}>
-            Dashboard
-          </button>
-          <button className="text-button" onClick={p.onFood}>
-            Food
-          </button>
-          <button className="text-button" onClick={p.onSettings}>
-            Settings
-          </button>
-        </nav>
-      </div>
-      {p.updateAvailable && (
-        <aside className="update-banner card" aria-live="polite">
-          <p>A new version is ready.</p>
-          <button className="primary-button small" onClick={p.onUpdate}>
-            Update now
-          </button>
-        </aside>
-      )}
-      {p.showInstallHint && (
-        <aside className="install-hint">
-          <p>
-            Install this app: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. It then opens full screen
-            and works without signal in the gym.
-          </p>
-          <button className="text-button" onClick={p.onDismissInstallHint}>
-            Got it
-          </button>
-        </aside>
-      )}
-
+      {p.notices}
       {p.doneToday ? (
         <header className="home-head">
           <h1 className="display">Done for today</h1>
@@ -115,15 +76,6 @@ export function Home(p: HomeProps) {
           {worked.helping.length > 0 && <p className="worked-helping">Also {muscleList(worked.helping)}.</p>}
         </div>
       </section>
-
-      <button className="card evaluation-entry" onClick={p.onFood}>
-        <span>
-          <strong>Food today</strong>
-          <br />
-          <span className="muted">{p.foodLeft ? `${p.foodLeft.value} ${p.foodLeft.unit}` : 'Tell Claude what you ate, see your calories here.'}</span>
-        </span>
-        <span aria-hidden="true">›</span>
-      </button>
 
       <button className="card evaluation-entry" onClick={p.onEvaluation}>
         <span>

@@ -32,6 +32,7 @@ function renderApp(state?: AppState) {
 }
 
 const user = userEvent.setup();
+const goTo = (tab: string) => user.click(screen.getByRole('button', { name: tab }));
 const start = () => screen.getByRole('button', { name: /^start workout$/i });
 
 /** Skip through to the Done screen, declining the "5 more minutes" offer. */
@@ -47,8 +48,39 @@ async function completeWorkout() {
   await skipToEnd();
 }
 
-test('home shows today workout and a single Start', () => {
+test('opens on the Dashboard, with today’s workout one tap away', async () => {
   renderApp();
+  expect(screen.getByRole('button', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
+  const card = screen.getByRole('region', { name: /today.s workout/i });
+  expect(card).toHaveTextContent(/push day/i);
+  await user.click(within(card).getByRole('button', { name: /start workout/i }));
+  expect(screen.getByRole('heading', { name: /warm-up/i })).toBeInTheDocument();
+});
+
+test('every section is one tap from every other, at its top; a workout hides the bar', async () => {
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  renderApp();
+  const sections = { Food: /kcal/i, Settings: /^settings$/i, Workout: /push day/i, Dashboard: /workouts/i };
+  for (const [tab, title] of Object.entries(sections)) {
+    scrollTo.mockClear();
+    await goTo(tab);
+    expect(screen.getByRole('button', { name: tab })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title);
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  }
+  await goTo('Food');
+  await user.click(screen.getByRole('button', { name: 'Food setup' }));
+  await goTo('Food');
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/kcal/i);
+  await goTo('Dashboard');
+  await user.click(start());
+  expect(screen.queryByRole('navigation', { name: 'Sections' })).toBeNull();
+  scrollTo.mockRestore();
+});
+
+test('the Workout section shows today workout and a single Start', async () => {
+  renderApp();
+  await goTo('Workout');
   expect(screen.getByRole('heading', { level: 1, name: /push day/i })).toBeInTheDocument();
   expect(screen.getAllByRole('button', { name: /start/i })).toHaveLength(1);
   expect(screen.getByText(/incline push-up/i)).toBeInTheDocument();
@@ -88,7 +120,7 @@ test('feedback on the done screen changes progression', async () => {
   expect(loadState(mem).introsSeen['incline-push-up']).toBe(1);
 });
 
-test("home shows done state after today's session", () => {
+test("the Dashboard shows done state after today's session", () => {
   renderApp(stateWithCompleted(today, 'push'));
   expect(screen.queryByRole('button', { name: /start/i })).toBeNull();
   expect(screen.getByText(/tomorrow: pull day/i)).toBeInTheDocument();
@@ -100,6 +132,7 @@ test('unfinished workout is not saved', async () => {
   unmount();
   cleanup();
   renderApp();
+  await goTo('Workout');
   expect(loadState(mem).history).toHaveLength(0);
   expect(screen.getByRole('heading', { level: 1, name: /push day/i })).toBeInTheDocument();
 });
@@ -152,6 +185,7 @@ test('finishing logs the session even if Save is never tapped', async () => {
 
 test('a new day shows a new workout when the app comes back to the foreground', async () => {
   renderApp(stateWithCompleted(today, 'push'));
+  await goTo('Workout');
   expect(screen.queryByRole('button', { name: /start workout/i })).toBeNull();
   clock = new Date(2026, 10, 29, 8, 0);
   act(() => { document.dispatchEvent(new Event('visibilitychange')); });
@@ -265,8 +299,9 @@ test('moved up shows the next level', async () => {
   expect(within(moved).getByText(/10 reps/i)).toBeInTheDocument();
 });
 
-test('home +5 min toggle lengthens the plan', async () => {
+test('Workout +5 min toggle lengthens the plan', async () => {
   renderApp();
+  await goTo('Workout');
   const before = screen.getAllByRole('listitem').length;
   const toggle = screen.getByRole('button', { name: /\+5 min/i });
   expect(toggle).toHaveAttribute('aria-pressed', 'false');
@@ -275,8 +310,9 @@ test('home +5 min toggle lengthens the plan', async () => {
   expect(screen.getAllByRole('listitem').length).toBeGreaterThan(before);
 });
 
-test('no 5-more-minutes offer when already extended on Home', async () => {
+test('no 5-more-minutes offer when already extended on Workout', async () => {
   renderApp();
+  await goTo('Workout');
   await user.click(screen.getByRole('button', { name: /\+5 min/i }));
   await user.click(start());
   for (let i = 0; i < 40 && !screen.queryByRole('button', { name: /save workout/i }); i++) {
@@ -330,6 +366,7 @@ test('keep going updates the same workout and shows intros for new moves', async
 test('extended plan renders without duplicate React keys', async () => {
   const err = vi.spyOn(console, 'error').mockImplementation(() => {});
   renderApp({ ...defaultState(), history: Array.from({ length: 12 }, (_, i) => ({ id: `h${i}`, date: `2026-11-${String(i + 1).padStart(2, '0')}`, startedAt: i, dayType: (['push', 'pull', 'legs', 'core'] as const)[i % 4], completed: true, exercises: [] })) });
+  await goTo('Workout');
   await user.click(screen.getByRole('button', { name: /\+5 min/i }));
   expect(err.mock.calls.some((c) => String(c[0]).includes('same key'))).toBe(false);
   err.mockRestore();
@@ -363,7 +400,7 @@ test('export button is disabled while the share sheet is open', async () => {
   vi.unstubAllGlobals();
 });
 
-test('a new version shows an update banner on Home that applies it', async () => {
+test('a new version shows an update banner on the Dashboard that applies it', async () => {
   const { pwaMock } = await import('../mocks/pwa-register');
   renderApp();
   expect(screen.queryByText(/new version/i)).toBeNull();
@@ -381,8 +418,9 @@ test('the update banner never appears during a workout', async () => {
   expect(screen.queryByText(/new version/i)).toBeNull();
 });
 
-test('home shows a picture for each exercise and the muscles worked today', () => {
+test('Workout shows a picture for each exercise and the muscles worked today', async () => {
   renderApp();
+  await goTo('Workout');
   const cards = within(screen.getByRole('list', { name: /today.s exercises/i })).getAllByRole('listitem');
   expect(cards.length).toBeGreaterThanOrEqual(4);
   cards.forEach((c) => expect(c.querySelector('svg')).not.toBeNull());
@@ -400,6 +438,7 @@ test('a new move shows start and finish pictures and its muscles', async () => {
 
 test('after today’s session the next workout can be seen and opened early', async () => {
   renderApp(stateWithCompleted(today, 'push'));
+  await goTo('Workout');
   const cards = within(screen.getByRole('list', { name: /tomorrow.s exercises/i })).getAllByRole('listitem');
   expect(cards.length).toBeGreaterThanOrEqual(4);
   await user.click(screen.getByRole('button', { name: /do it now/i }));
@@ -409,6 +448,7 @@ test('after today’s session the next workout can be seen and opened early', as
 test('looking at an extra workout and ending it saves nothing', async () => {
   vi.spyOn(window, 'confirm').mockReturnValue(true);
   renderApp(stateWithCompleted(today, 'push'));
+  await goTo('Workout');
   await user.click(screen.getByRole('button', { name: /do it now/i }));
   await user.click(screen.getByRole('button', { name: /end workout/i }));
   expect(loadState(mem).history).toHaveLength(1);
@@ -418,6 +458,7 @@ test('looking at an extra workout and ending it saves nothing', async () => {
 
 test('finishing an extra workout logs it as a second one today', async () => {
   renderApp(stateWithCompleted(today, 'push'));
+  await goTo('Workout');
   await user.click(screen.getByRole('button', { name: /do it now/i }));
   await skipToEnd();
   await user.click(screen.getByRole('button', { name: /save workout/i }));
@@ -441,7 +482,7 @@ test('with Garmin connected, a finished workout is sent by itself and shows its 
     await user.type(screen.getByLabelText(/setup code/i), `https://inbox.example.workers.dev/#${'a'.repeat(48)}`);
     await user.click(screen.getByRole('button', { name: /^connect$/i }));
     expect(screen.getByRole('button', { name: /stop sending/i })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /^back$/i }));
+    await goTo('Dashboard');
     await user.click(start());
     await user.click(screen.getByRole('button', { name: /skip warm-up/i }));
     await user.click(screen.getByRole('button', { name: /start exercise/i }));
