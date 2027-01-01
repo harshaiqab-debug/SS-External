@@ -18,6 +18,9 @@ interface HomeProps {
   onStart: () => void;
   onDashboard: () => void;
   onSettings: () => void;
+  /** today's calories; undefined before any food was logged */
+  foodLeft?: { value: string; unit: string };
+  onFood: () => void;
   onEvaluation: () => void;
 }
 
@@ -33,6 +36,9 @@ export function Home(p: HomeProps) {
         <nav className="home-links">
           <button className="text-button" onClick={p.onDashboard}>
             Dashboard
+          </button>
+          <button className="text-button" onClick={p.onFood}>
+            Food
           </button>
           <button className="text-button" onClick={p.onSettings}>
             Settings
@@ -109,6 +115,15 @@ export function Home(p: HomeProps) {
           {worked.helping.length > 0 && <p className="worked-helping">Also {muscleList(worked.helping)}.</p>}
         </div>
       </section>
+
+      <button className="card evaluation-entry" onClick={p.onFood}>
+        <span>
+          <strong>Food today</strong>
+          <br />
+          <span className="muted">{p.foodLeft ? `${p.foodLeft.value} ${p.foodLeft.unit}` : 'Tell Claude what you ate, see your calories here.'}</span>
+        </span>
+        <span aria-hidden="true">›</span>
+      </button>
 
       <button className="card evaluation-entry" onClick={p.onEvaluation}>
         <span>

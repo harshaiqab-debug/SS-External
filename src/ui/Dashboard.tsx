@@ -12,6 +12,8 @@ import {
   type LadderGain,
   type Totals,
 } from '../domain/stats';
+import { foodBetween } from '../domain/food';
+import type { Meal } from '../domain/meal';
 import { logKcal } from '../domain/calories';
 import type { DayType, SessionLog, WeighIn } from '../domain/types';
 import { DAY_LABEL, prettyDate, targetText, variationName } from './format';
@@ -23,6 +25,8 @@ interface DashboardProps {
   weightKg?: number;
   /** daily weigh-ins, oldest first */
   weights?: WeighIn[];
+  /** food logged in the Food section */
+  meals?: Meal[];
   onSaveWeight?: (w: WeighIn) => void;
   onRemoveWeight?: (date: string) => void;
   onBack: () => void;
@@ -214,7 +218,7 @@ function diffText(cur: Totals, prev: Totals) {
   return { workouts: `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}`, minutes: `${m >= 0 ? '+' : '−'}${Math.abs(m)} min` };
 }
 
-export function Dashboard({ history, today, weightKg, weights = [], onSaveWeight, onRemoveWeight, onBack, onExport, garminStatus }: DashboardProps) {
+export function Dashboard({ history, today, weightKg, weights = [], meals = [], onSaveWeight, onRemoveWeight, onBack, onExport, garminStatus }: DashboardProps) {
   const [tab, setTab] = useState<Tab>('week');
   const [exportStatus, setExportStatus] = useState<Record<string, string>>({});
   const [exporting, setExporting] = useState<string | null>(null);
@@ -240,6 +244,7 @@ export function Dashboard({ history, today, weightKg, weights = [], onSaveWeight
   const inRange = done
     .filter((h) => h.date >= range.from && h.date <= range.to)
     .sort((a, b) => (a.date === b.date ? b.startedAt - a.startedAt : a.date < b.date ? 1 : -1));
+  const eaten = foodBetween(meals, range.from, range.to, today);
   const gains = tab === 'week' ? gainsBetween(history, range.from, range.to) : month.progress;
 
   // best period so far, for the calorie gauge
@@ -349,10 +354,19 @@ export function Dashboard({ history, today, weightKg, weights = [], onSaveWeight
           <WeightCard weights={weights} today={today} range={range} period={period} onSave={onSaveWeight} onRemove={onRemoveWeight} />
         )}
 
-        <Card label="Calories">
+        {eaten.average && (
+          <Card label="Calories eaten" className="wide">
+            <Big value={Math.round(eaten.average.kcal).toLocaleString('en-GB')} unit="kcal a day" />
+            <p className="dash-note">
+              ≈ average over {eaten.daysCounted} {eaten.daysCounted === 1 ? 'day' : 'days'}, with {Math.round(eaten.average.protein)} g protein.
+            </p>
+          </Card>
+        )}
+
+        <Card label="Calories burned">
           <Big value={totals.kcal} unit="kcal" />
           <Gauge value={totals.kcal} max={bestKcal} />
-          <p className="dash-note">≈ estimate. Full gauge = your best {period}.</p>
+          <p className="dash-note">≈ estimate, workouts only. Full gauge = your best {period}.</p>
         </Card>
 
         <Card label="Streak" className="night">

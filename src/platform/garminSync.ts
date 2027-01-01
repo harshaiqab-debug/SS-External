@@ -27,7 +27,7 @@ export function parseSetupCode(text: string): { url: string; code: string } | nu
   try {
     const u = new URL(text.trim());
     const code = u.hash.slice(1);
-    return u.protocol === 'https:' && code.length >= 24 ? { url: u.origin, code } : null;
+    return u.protocol === 'https:' && code.length >= 24 && !code.startsWith('food-') ? { url: u.origin, code } : null;
   } catch {
     return null;
   }

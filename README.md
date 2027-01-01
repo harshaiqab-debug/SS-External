@@ -57,6 +57,22 @@ the workout as a new session. **Export to Garmin** still works as a backup.
 - Helper tests: `python -m unittest discover garmin-sync/helper` (needs
   `pip install garminconnect`).
 
+## Food
+
+The **Food** section shows calories and protein for the day against a target,
+and vitamins and minerals for the week. Meals come from a chat with Claude:
+say what you ate or send a photo, and Claude saves its estimate through a
+private connector (a small Cloudflare Worker). The app collects it from there.
+Meals can also be typed in and corrected in the app.
+
+- Set up or update on the Mac: `food-sync/setup.sh`. It walks through adding the
+  connector to Claude, then gives a code to paste into **Food → Food setup**.
+  `setup.sh newcode` replaces the code; the connector then has to be added again.
+- The connector's address and the code open the food log, so treat them like a
+  password. They are stored in `~/Library/Application Support/strength-food` on
+  the Mac, and never in this repository.
+- All nutrition numbers are estimates. Targets are for adults only.
+
 ## Develop
 
 ```bash

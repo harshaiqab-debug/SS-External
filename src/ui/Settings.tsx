@@ -192,7 +192,7 @@ export function Settings({ garmin, state, today, onChange, onBack }: SettingsPro
       <section className="setting">
         <h2 className="setting-title">Backup</h2>
         <p className="muted">
-          Your workouts and weigh-ins are stored only on this phone. iPhone can clear website data, so export a backup now and then.
+          Your workouts, weigh-ins and meals are stored only on this phone. iPhone can clear website data, so export a backup now and then.
         </p>
         <div className="actions-row">
           <button className="secondary-button" onClick={doExport}>

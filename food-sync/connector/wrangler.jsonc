@@ -1,0 +1,10 @@
+{
+  "name": "strength-food",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // the secret is part of the address Claude uses, so requests must not be logged
+  "observability": { "enabled": false },
+  "durable_objects": { "bindings": [{ "name": "FOOD", "class_name": "FoodLog" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FoodLog"] }]
+}

@@ -1,3 +1,5 @@
+import type { FoodState } from './food';
+
 export type DayType = 'push' | 'pull' | 'legs' | 'core';
 export type Equipment = 'bench-flat' | 'bench-incline' | 'dumbbells' | 'chair' | 'floor';
 /** slow = 3 s lowering */
@@ -111,4 +113,6 @@ export interface AppState {
   gapEasedAfter?: string;
   /** daily weigh-ins, oldest first, one per day */
   weights?: WeighIn[];
+  /** the Food section: meals, and what the daily targets are worked out from */
+  food?: FoodState;
 }
