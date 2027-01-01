@@ -3,6 +3,7 @@ import { generateWorkout } from '../domain/generator';
 import { estimateKcal } from '../domain/calories';
 import { encodeWorkoutFit, fitFileName } from '../domain/fit';
 import { shareOrDownload } from '../platform/share';
+import { currentWeight, removeWeighIn, setWeighIn } from '../domain/weight';
 import { canExtend, withExtension } from '../domain/extend';
 import { easeAfterGap, daysBetween, GAP_DAYS } from '../domain/progression';
 import { applyResults, movedUp } from '../domain/session';
@@ -87,7 +88,8 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
   }, []);
 
   useEffect(() => saveState(state, storage), [state, storage]);
-  const garmin = useGarminSync(storage, state.history, state.settings.weightKg, screen.name === 'player');
+  const weightKg = currentWeight(state.weights, state.settings.weightKg);
+  const garmin = useGarminSync(storage, state.history, weightKg, screen.name === 'player');
   const [updateAvailable, applyUpdate] = useUpdateAvailable();
   useEffect(() => {
     startUpdateChecks();
@@ -148,7 +150,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
     const { startedAt, progressAtStart, introsSeenAtStart } = screen;
     const w = result.workout;
     const seconds = Math.min(3600, Math.max(60, Math.round((now().getTime() - startedAt) / 1000)));
-    const kcal = estimateKcal(seconds, state.settings.weightKg);
+    const kcal = estimateKcal(seconds, weightKg);
     const introsSeen = { ...introsSeenAtStart };
     result.showIntroFor.forEach((id) => (introsSeen[id] = (introsSeen[id] ?? 0) + 1));
     const logId = session.current?.logId ?? newId();
@@ -187,7 +189,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
 
   const exportLog = async (log: SessionLog): Promise<string> => {
     try {
-      const r = await shareOrDownload(encodeWorkoutFit(log, { weightKg: state.settings.weightKg }), fitFileName(log));
+      const r = await shareOrDownload(encodeWorkoutFit(log, { weightKg }), fitFileName(log));
       return r === 'cancelled'
         ? 'Export cancelled.'
         : r === 'failed'
@@ -255,7 +257,10 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
         <Dashboard
           history={state.history}
           today={today}
-          weightKg={state.settings.weightKg}
+          weightKg={weightKg}
+          weights={state.weights}
+          onSaveWeight={(w) => setState((s) => ({ ...s, weights: setWeighIn(s.weights ?? [], w) }))}
+          onRemoveWeight={(date) => setState((s) => ({ ...s, weights: removeWeighIn(s.weights ?? [], date) }))}
           onBack={() => setScreen({ name: 'home' })}
           garminStatus={garmin.textFor}
           onExport={exportLog}

@@ -1333,3 +1333,84 @@ input {
   font-size: 13px;
   font-weight: 800;
 }
+
+/* Weight card on the dashboard */
+.weight-graph {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-2);
+  touch-action: pan-y;
+}
+.weight-graph text {
+  fill: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 700;
+}
+.weight-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.weight-cross {
+  stroke: var(--hatch);
+  stroke-width: 1;
+}
+.weight-line {
+  fill: none;
+  stroke: var(--bar-fill);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.weight-dot {
+  fill: var(--bar-fill);
+}
+.weight-dot.picked {
+  fill: var(--pineapple);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.weight-readout {
+  text-align: center;
+}
+.weight-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.weight-form label {
+  display: grid;
+  gap: var(--space-1);
+  font-size: 13px;
+  font-weight: 700;
+}
+.weight-form input {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: 1px solid var(--surface-line);
+  background: var(--field-bg);
+  font-size: 16px;
+  font-weight: 700;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.weight-form .primary-button {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.weight-form .message,
+.weight-form .weight-remove {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.weight-form .weight-remove {
+  justify-self: start;
+  padding-left: 0;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -32,6 +32,7 @@ export function Settings({ garmin, state, today, onChange, onBack }: SettingsPro
     setCodeError(!ok);
     if (ok) setSetupCode('');
   };
+  const latest = state.weights?.[state.weights.length - 1];
   const [weightError, setWeightError] = useState(false);
 
   /** Save when the field is left, so half-typed numbers are never stored. Empty = back to the default. */
@@ -109,28 +110,38 @@ export function Settings({ garmin, state, today, onChange, onBack }: SettingsPro
       </section>
 
       <section className="setting">
-        <label className="field">
-          <strong>Body weight (kg)</strong>
-          <input
-            type="number"
-            inputMode="decimal"
-            min={30}
-            max={250}
-            step={0.5}
-            placeholder={String(DEFAULT_WEIGHT_KG)}
-            value={weightText}
-            aria-invalid={weightError}
-            onChange={(e) => setWeightText(e.target.value)}
-            onBlur={saveWeight}
-            onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-          />
-          {weightError && (
-            <span role="alert" className="message error">
-              Enter a weight between 30 and 250 kg.
+        {latest ? (
+          <>
+            <strong>Body weight</strong>
+            <br />
+            <span className="muted">
+              Calories use your latest weigh-in, {latest.kg.toFixed(1)} kg. Add or change weigh-ins on the Dashboard.
             </span>
-          )}
-          <span className="muted">Used only to estimate calories. Until you set it, {DEFAULT_WEIGHT_KG} kg is assumed.</span>
-        </label>
+          </>
+        ) : (
+          <label className="field">
+            <strong>Body weight (kg)</strong>
+            <input
+              type="number"
+              inputMode="decimal"
+              min={30}
+              max={250}
+              step={0.5}
+              placeholder={String(DEFAULT_WEIGHT_KG)}
+              value={weightText}
+              aria-invalid={weightError}
+              onChange={(e) => setWeightText(e.target.value)}
+              onBlur={saveWeight}
+              onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+            />
+            {weightError && (
+              <span role="alert" className="message error">
+                Enter a weight between 30 and 250 kg.
+              </span>
+            )}
+            <span className="muted">Used only to estimate calories. Until you set it, {DEFAULT_WEIGHT_KG} kg is assumed.</span>
+          </label>
+        )}
       </section>
 
       <section className="setting">
@@ -181,7 +192,7 @@ export function Settings({ garmin, state, today, onChange, onBack }: SettingsPro
       <section className="setting">
         <h2 className="setting-title">Backup</h2>
         <p className="muted">
-          Your workouts are stored only on this phone. iPhone can clear website data, so export a backup now and then.
+          Your workouts and weigh-ins are stored only on this phone. iPhone can clear website data, so export a backup now and then.
         </p>
         <div className="actions-row">
           <button className="secondary-button" onClick={doExport}>

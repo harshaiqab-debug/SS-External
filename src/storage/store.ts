@@ -1,5 +1,6 @@
 import { isValidWeight } from '../domain/calories';
 import { LADDERS } from '../domain/library';
+import { sanitizeWeights } from '../domain/weight';
 import type { AppState, DayType, ProgressState, SessionLog } from '../domain/types';
 
 export const STORAGE_KEY = 'tms.state.v1';
@@ -44,6 +45,7 @@ function validate(raw: unknown): Parsed {
   if (!Array.isArray(raw.history) || !isObj(raw.progress)) return { ok: false, error: 'This backup is missing workout data.' };
   if (!raw.history.every(isSessionLog)) return { ok: false, error: 'This backup has damaged workout history.' };
   const d = defaultState();
+  const weights = sanitizeWeights(raw.weights);
   return {
     ok: true,
     state: {
@@ -59,6 +61,7 @@ function validate(raw: unknown): Parsed {
         : d.settings,
       installHintDismissed: typeof raw.installHintDismissed === 'boolean' ? raw.installHintDismissed : d.installHintDismissed,
       ...(typeof raw.gapEasedAfter === 'string' ? { gapEasedAfter: raw.gapEasedAfter } : {}),
+      ...(weights.length ? { weights } : {}),
     },
   };
 }
