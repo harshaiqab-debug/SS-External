@@ -72,7 +72,7 @@ Meals can also be typed in and corrected in the app.
   password. They are stored in `~/Library/Application Support/strength-food` on
   the Mac, and never in this repository.
 - Calories burned by moving come on top of the target: what the watch counted
-  (sent by the Garmin helper about every 15 minutes while the Mac is awake), plus
+  (sent by the Garmin helper about every 5 minutes while the Mac is awake), plus
   workouts from the app that the watch hasn't sent yet.
 - After changes here or in `garmin-sync`: `food-sync/setup.sh update` and
   `garmin-sync/setup.sh update`.

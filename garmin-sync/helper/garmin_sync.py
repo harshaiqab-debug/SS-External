@@ -31,7 +31,7 @@ TWICE_CHECK_S = 3 * 24 * 3600
 LEDGER_KEEP_S = 90 * 24 * 3600
 MIN_OVERLAP = 0.5
 MIN_REST_S = 10
-DAYS_EVERY_S = 15 * 60
+DAYS_EVERY_S = 4 * 60  # every round: the Mac starts one every 5 minutes
 DAYS_BACK = 42
 DAYS_PER_ROUND = 10
 

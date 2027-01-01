@@ -45,8 +45,8 @@ test('a workout counts on top of the watch only until the watch has sent it', ()
   const startedAt = Date.parse('2026-11-28T10:00:00Z');
   const log = { id: 'a', date: today, startedAt, durationSeconds: 1200, kcal: 98, completed: true, dayType: 'push' as const, exercises: [{ setsDone: 2 }] as never };
   expect(burnedOn(today, {}, [log])).toEqual({ kcal: 70, trained: 70, watch: false, workouts: true });
-  expect(burnedOn(today, { [today]: { active: 30, until: startedAt, trained: 5, steps: 900 } }, [log])).toEqual({ kcal: 100, trained: 75, steps: 900, watch: true, workouts: true });
-  expect(burnedOn(today, { [today]: { active: 90, until: startedAt + 1_200_000 } }, [log])).toEqual({ kcal: 90, trained: 0, watch: true, workouts: false });
+  expect(burnedOn(today, { [today]: { active: 30, until: startedAt, trained: 5, steps: 900 } }, [log])).toEqual({ kcal: 100, trained: 75, steps: 900, until: startedAt, watch: true, workouts: true });
+  expect(burnedOn(today, { [today]: { active: 90, until: startedAt + 1_200_000 } }, [log])).toEqual({ kcal: 90, trained: 0, until: startedAt + 1_200_000, watch: true, workouts: false });
   expect(burnedOn('2026-11-27', {}, [log]).kcal).toBe(0);
   const merged = mergeWatchDays({ '2026-11-27': { active: 5, until: 1 } }, { [today]: { active: 9, until: 2 }, x: { active: 1, until: 1 }, '2026-11-26': { active: -1, until: 1 }, '2026-11-25': null });
   expect(Object.keys(merged)).toEqual(['2026-11-27', today]);

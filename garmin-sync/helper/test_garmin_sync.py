@@ -173,7 +173,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(len(garmin.asked), g.DAYS_PER_ROUND)
         self.assertEqual(inbox.days[0]["2026-12-31"], {"active": 117, "until": datetime(2027, 1, 1).timestamp() * 1000, "trained": 19, "steps": 7803})
         self.assertEqual(sorted(inbox.days[0]), ["2026-12-31", "2027-01-01"])
-        play(inbox, garmin, ledger, now + 300)  # too soon
+        play(inbox, garmin, ledger, now + 120)  # too soon
         self.assertEqual(len(garmin.asked), g.DAYS_PER_ROUND)
         garmin.asked.clear()
         play(inbox, garmin, ledger, now + 900)

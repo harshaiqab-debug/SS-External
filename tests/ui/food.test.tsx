@@ -75,14 +75,14 @@ test('connect, set a target, and a meal told to Claude shows up; a change goes b
 test('calories burned raise what is left, here and for Claude', async () => {
   const c = connector();
   vi.stubGlobal('fetch', (async (url: string, init?: RequestInit) =>
-    url === 'https://inbox.example/days' ? Response.json({ days: { [today]: { active: 117, until: 1, trained: 19, steps: 7803 } } }) : c.send(url, init)) as typeof fetch);
+    url === 'https://inbox.example/days' ? Response.json({ days: { [today]: { active: 117, until: new Date(2026, 10, 28, 8, 40).getTime(), trained: 19, steps: 7803 } } }) : c.send(url, init)) as typeof fetch);
   await c.tool('save_meal', { name: 'Breakfast', date: today, items: [DAL] });
   localStorage.setItem('tms.food.v1', JSON.stringify({ url: URL_, code: CODE, rev: 0, unsent: {} }));
   localStorage.setItem('tms.garmin.v1', JSON.stringify({ url: 'https://inbox.example', code: 'x'.repeat(48), since: 0, items: {} }));
   saveState({ ...defaultState(), weights: [{ date: today, kg: 80 }], food: { meals: [], profile: { heightCm: 175, birthYear: 1986, sex: 'male', activity: 'sitting' } } }, localStorage);
   render(<App now={now} />);
   await user.click(screen.getByRole('button', { name: 'Food' }));
-  expect(await screen.findByText('1,900 plus 117 burned by moving, from Garmin')).toBeVisible();
+  expect(await screen.findByText('1,900 plus 117 burned by moving, from Garmin up to 08:40')).toBeVisible();
   await vi.waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('1,797kcal left'));
   await vi.waitFor(async () =>
     expect((await c.tool('get_day', { date: today })).text).toContain('1797 kcal left of 2017 (1900 plus 117 burned by moving)'),
@@ -91,6 +91,6 @@ test('calories burned raise what is left, here and for Claude', async () => {
   await user.click(screen.getByRole('button', { name: 'Dashboard' }));
   const card = screen.getByRole('region', { name: 'Calories today' });
   expect(card).toHaveTextContent('Eaten220Burned117Left1,797');
-  expect(card).toHaveTextContent('98 from steps and daily movement (7,803 steps), 19 from workouts');
+  expect(card).toHaveTextContent('98 from steps and daily movement (7,803 steps), 19 from workouts. Garmin’s count up to 08:40');
   expect(screen.getByRole('region', { name: 'Calories burned' })).toHaveTextContent('117kcal');
 });
