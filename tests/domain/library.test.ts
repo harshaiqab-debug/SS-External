@@ -58,6 +58,10 @@ test('no scheduled workout asks you to lie face down on the incline bench', () =
   expect(scheduled).toContain('seated-reverse-fly');
 });
 
+test('past workouts keep the reps of the retired push-up ladder', () => {
+  expect(LADDERS['push-horizontal'].steps[0]).toMatchObject({ variationId: 'incline-push-up', target: { kind: 'reps', reps: 8 } });
+});
+
 test('past workouts keep the names of retired exercises', () => {
   expect(LADDERS['row'].steps[0].variationId).toBe('chest-supported-row');
   expect(LADDERS['reverse-fly'].steps[0].variationId).toBe('incline-reverse-fly');

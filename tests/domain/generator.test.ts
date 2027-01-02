@@ -7,8 +7,16 @@ const topProgress: ProgressState = Object.fromEntries(
   Object.values(LADDERS).map((l) => [l.id, { stepIndex: l.steps.length - 1, cleanStreak: 0 }]),
 );
 
+test('push day: flat press every time, nothing overhead, push-ups from 6 reps', () => {
+  for (const variety of [0, 1]) {
+    const w = generateWorkout({ dayType: 'push', progress: {}, completedSessions: 0, variety });
+    expect(w.exercises.map((e) => e.variationId)).toEqual(['incline-push-up', 'db-bench-press', 'dead-bug', 'bench-dip']);
+    expect(w.exercises[0].target).toEqual({ kind: 'reps', reps: 6 });
+  }
+});
+
 test('beginner: 2 rounds, easiest steps', () => {
-  const w = generateWorkout({ dayType: 'push', progress: {}, completedSessions: 0, variety: 0 });
+  const w = generateWorkout({ dayType: 'pull', progress: {}, completedSessions: 0, variety: 0 });
   expect(w.exercises.length).toBeGreaterThan(0);
   w.exercises.forEach((e) => {
     expect(e.rounds).toBe(2);

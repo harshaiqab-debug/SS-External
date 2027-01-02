@@ -14,10 +14,10 @@ test('extra rounds do not change progression', () => {
 });
 
 test('partially done exercises only react to too hard', () => {
-  const w = generateWorkout({ dayType: 'push', progress: { 'push-horizontal': { stepIndex: 2, cleanStreak: 0 } }, completedSessions: 0, variety: 0 });
+  const w = generateWorkout({ dayType: 'push', progress: { 'push-up': { stepIndex: 2, cleanStreak: 0 } }, completedSessions: 0, variety: 0 });
   const sets = w.exercises.map(() => 1);
-  expect(getProgress(applyResults(w.exercises.length ? { 'push-horizontal': { stepIndex: 2, cleanStreak: 0 } } : {}, w, sets, ['too_easy']), 'push-horizontal').stepIndex).toBe(2);
-  expect(getProgress(applyResults({ 'push-horizontal': { stepIndex: 2, cleanStreak: 0 } }, w, sets, ['too_hard']), 'push-horizontal').stepIndex).toBe(1);
+  expect(getProgress(applyResults(w.exercises.length ? { 'push-up': { stepIndex: 2, cleanStreak: 0 } } : {}, w, sets, ['too_easy']), 'push-up').stepIndex).toBe(2);
+  expect(getProgress(applyResults({ 'push-up': { stepIndex: 2, cleanStreak: 0 } }, w, sets, ['too_hard']), 'push-up').stepIndex).toBe(1);
 });
 
 test('movedUp lists ladders whose step rose, with the next level', () => {

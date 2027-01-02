@@ -8,12 +8,18 @@ const top: ProgressState = Object.fromEntries(Object.values(LADDERS).map((l) => 
 const base = (dayType: (typeof days)[number], progress: ProgressState = {}, completedSessions = 0, variety = 0) =>
   generateWorkout({ dayType, progress, completedSessions, variety });
 
-test('alternates come first on push day', () => {
-  const w = base('push');
-  expect(w.exercises.map((e) => e.ladderId)).toContain('db-press');
+test('alternates come first on pull day', () => {
+  const w = base('pull');
+  expect(w.exercises.map((e) => e.ladderId)).toContain('curl');
   const ext = extensionFor(w, {});
-  expect(ext[0].ladderId).toBe('db-incline-press');
+  expect(ext[0].ladderId).toBe('hammer-curl');
   expect(ext[0].extra).toBeFalsy();
+});
+
+test('push day is never extended with more push-ups, at any level', () => {
+  for (const p of [{}, top]) for (const c of [0, 50]) for (const v of [0, 1])
+    expect(extensionFor(base('push', p, c, v), p).map((e) => e.ladderId)).not.toContain('push-up');
+  expect(extensionFor(base('push'), {}).map((e) => e.ladderId)).toEqual(['db-press', 'dead-bug']);
 });
 
 test('leg day gets extra rounds marked extra', () => {

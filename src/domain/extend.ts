@@ -24,7 +24,8 @@ function plan(ladderId: string, progress: ProgressState, like: PlannedExercise, 
 /**
  * What +5 min adds: first the day's alternate exercises (ladders in the day's
  * slots that aren't in the workout), then one extra round of the first two
- * exercises. Adds whatever fits in min(300 s, room under the 900 s cap).
+ * exercises, except push-ups: those fail first on tired arms. Adds whatever
+ * fits in min(300 s, room under the 900 s cap).
  */
 export function extensionFor(w: Workout, progress: ProgressState): PlannedExercise[] {
   if (w.extended || w.exercises.length === 0) return [];
@@ -34,7 +35,7 @@ export function extensionFor(w: Workout, progress: ProgressState): PlannedExerci
   const like = w.exercises[0];
   const candidates: PlannedExercise[] = [
     ...DAY_SLOTS[w.dayType].slots.flat().filter((id) => !used.has(id)).map((id) => plan(id, progress, like, 2)),
-    ...w.exercises.slice(0, 2).map((e) => ({ ...e, rounds: 1, extra: true })),
+    ...w.exercises.filter((e) => e.ladderId !== 'push-up').slice(0, 2).map((e) => ({ ...e, rounds: 1, extra: true })),
   ];
   const added: PlannedExercise[] = [];
   for (const c of candidates) {
