@@ -2,7 +2,8 @@
 
 Runs on the Mac every few minutes (see ../setup.sh). For each workout it finds the
 strength session the watch recorded and fills in the exercises, reps and weights.
-If the watch recorded nothing within three hours, it uploads the workout as a new session.
+If the watch has synced and recorded no session, it uploads the workout as a new one, with the
+heart rate the watch measured all day. Garmin passes new sessions on to Strava.
 It also sends the app the calories and steps the watch counted per day.
 
 The Garmin sign-in lives only in this folder, in tokens/. It is separate from any other
@@ -18,6 +19,7 @@ import base64
 import getpass
 import json
 import os
+import struct
 import subprocess
 import sys
 import tempfile
@@ -27,7 +29,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 HOME = Path(os.environ.get("STRENGTH_GARMIN_HOME", Path.home() / "Library/Application Support/strength-garmin"))
-WATCH_WAIT_S = 3 * 3600
+WATCH_WAIT_S = 3 * 3600  # without any sign of the watch
+SYNC_GRACE_S = 4 * 60  # a session can arrive a little after the day's heart rate
 TWICE_CHECK_S = 3 * 24 * 3600
 LEDGER_KEEP_S = 90 * 24 * 3600
 MIN_OVERLAP = 0.5
@@ -106,6 +109,65 @@ def build_sets(workout: dict, activity_seconds: float, names: bool = True) -> li
     return out
 
 
+# ---------- the app's .fit file (no network) ----------
+
+FIT_EPOCH_S = 631_065_600  # 1989-12-31
+FIT_LAP, FIT_SESSION, FIT_RECORD, FIT_SET = 19, 18, 20, 225
+
+
+def fit_crc(data: bytes) -> int:
+    crc = 0
+    for byte in data:
+        crc ^= byte
+        for _ in range(8):
+            crc = (crc >> 1) ^ 0xA001 if crc & 1 else crc >> 1
+    return crc
+
+
+def add_heart_rate(fit: bytes, points: list[tuple[float, int]]) -> bytes:
+    """The app's file with the heart rate (time, beats) put in between its sets. Only for files the app wrote."""
+    if len(points) < 2:
+        return fit
+    beats = [bpm for _, bpm in points]
+    summary = bytes([round(sum(beats) / len(beats)), max(beats)])
+    left = [(int(t) - FIT_EPOCH_S, bpm) for t, bpm in sorted(points)]
+    size, end = fit[0], fit[0] + struct.unpack_from("<I", fit, 4)[0]
+    record = 15  # a message type number the app doesn't use
+    out = bytearray([0x40 | record, 0, 0]) + struct.pack("<HB", FIT_RECORD, 2) + bytes([253, 4, 0x86, 3, 1, 0x02])
+    kinds: dict[int, tuple[int, int, int | None]] = {}
+    at = size
+    while at < end:
+        head = fit[at]
+        local = head & 0x0F
+        if head & 0xA0 or (head & 0x40 and fit[at + 2]):
+            raise ValueError("not a file from the app")
+        if head & 0x40:
+            number, count = struct.unpack_from("<HB", fit, at + 3)
+            fields = fit[at + 6 : at + 6 + 3 * count]
+            length, when = 0, None
+            for n in range(0, len(fields), 3):
+                if fields[n] in (253, 254) and fields[n + 1] == 4:
+                    when = length
+                length += fields[n + 1]
+            kinds[local] = (number, length, when)
+            extra = {FIT_LAP: bytes([15, 1, 2, 16, 1, 2]), FIT_SESSION: bytes([16, 1, 2, 17, 1, 2])}.get(number, b"")
+            out += fit[at : at + 5] + bytes([count + len(extra) // 3]) + fields + extra
+            at += 6 + len(fields)
+            continue
+        number, length, when = kinds[local]
+        body = fit[at + 1 : at + 1 + length]
+        if when is not None and number != 0:
+            now = struct.unpack_from("<I", body, when)[0]
+            while left and left[0][0] <= now:
+                out += bytes([record]) + struct.pack("<IB", *left.pop(0))
+        out += bytes([head]) + body + (summary if number in (FIT_LAP, FIT_SESSION) else b"")
+        at += 1 + length
+    header = fit[:4] + struct.pack("<I", len(out)) + fit[8:12]
+    if size == 14:
+        header += struct.pack("<H", fit_crc(header))
+    return header + bytes(out) + struct.pack("<H", fit_crc(header + bytes(out)))
+
+
 # ---------- one round ----------
 
 
@@ -150,15 +212,41 @@ class Round:
             # Garmin no longer knows one of the exercise names: the category alone still counts
             self.garmin.set_activity_exercise_sets(aid, {"activityId": aid, "exerciseSets": build_sets(workout, seconds, names=False)})
 
-    def upload(self, workout: dict) -> None:
+    def heart_rate(self, begin: float, end: float) -> tuple[list[tuple[float, int]], float]:
+        """What the watch measured during the workout (every 2 minutes), and how far its data goes."""
+        days = sorted({datetime.fromtimestamp(t).strftime("%Y-%m-%d") for t in (begin, end)})
+        values = [v for d in days for v in (self.garmin.get_heart_rates(d) or {}).get("heartRateValues") or [] if v[1]]
+        points = [(v[0] / 1000, int(v[1])) for v in values]
+        return [p for p in points if begin <= p[0] <= end], max((t for t, _ in points), default=0.0)
+
+    def upload(self, workout: dict, beats: list[tuple[float, int]]) -> None:
+        fit = base64.b64decode(workout["fit"])
+        try:
+            fit = add_heart_rate(fit, beats)
+        except (ValueError, KeyError, IndexError, struct.error) as err:  # better without heart rate than not at all
+            print(f"heart rate left out: {err}", file=sys.stderr)
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / f"strength-{int(workout['startedAt'] / 1000)}.fit"
-            path.write_bytes(base64.b64decode(workout["fit"]))
+            path.write_bytes(fit)
             try:
                 self.garmin.upload_activity(str(path))
             except Exception as err:
                 if http_status(err) != 409:  # 409: Garmin already has this file
                     raise
+
+    def ready(self, wid: str, begin: float, end: float) -> bool:
+        """True once it's clear the watch recorded no session: it synced after the workout, or stayed silent for hours."""
+        late = self.now >= end + WATCH_WAIT_S
+        try:
+            self.beats, until = self.heart_rate(begin, end)
+        except Exception as err:
+            if not late or type(err).__name__ == "GarminConnectAuthenticationError":
+                raise
+            self.beats, until = [], 0.0
+        if until >= end and not self.ledger.get(wid, {}).get("synced"):
+            self.record(wid, synced=self.now)
+        synced = self.ledger.get(wid, {}).get("synced")
+        return late or (synced is not None and self.now - synced >= SYNC_GRACE_S)
 
     def handle(self, workout: dict) -> None:
         wid = workout["id"]
@@ -171,8 +259,8 @@ class Round:
                 self.fill(workout, hits[0])
                 done = "filled"
                 self.record(wid, done=done, at=self.now, activity=hits[0]["activityId"])
-            elif self.now >= end + WATCH_WAIT_S:
-                self.upload(workout)
+            elif self.ready(wid, workout["startedAt"] / 1000, end):
+                self.upload(workout, self.beats)
                 done = "uploaded"
                 self.record(wid, done=done, at=self.now, workout={k: workout[k] for k in ("startedAt", "durationSeconds")})
             else:
