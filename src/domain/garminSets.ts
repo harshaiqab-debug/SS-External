@@ -3,7 +3,10 @@ import { logSeconds } from './calories';
 import { encodeWorkoutFit, segments } from './fit';
 import type { SessionLog } from './types';
 
-/** Variation → Garmin Connect [category, exercise]. No exercise = Garmin has no exact match. */
+/**
+ * Variation → Garmin Connect [category, exercise]. Garmin works out the muscles from the exercise,
+ * so where it has no exact match this is the closest one, never the category alone.
+ */
 export const GARMIN_KEY: Record<string, [category: string, name?: string]> = {
   'incline-push-up': ['PUSH_UP', 'INCLINE_PUSH_UP'],
   'push-up': ['PUSH_UP', 'PUSH_UP'],
@@ -21,7 +24,7 @@ export const GARMIN_KEY: Record<string, [category: string, name?: string]> = {
   'hammer-curl': ['CURL', 'DUMBBELL_HAMMER_CURL'],
   'bodyweight-squat': ['SQUAT', 'AIR_SQUAT'],
   'goblet-squat': ['SQUAT', 'GOBLET_SQUAT'],
-  'split-squat': ['LUNGE'],
+  'split-squat': ['SQUAT', 'DUMBBELL_SPLIT_SQUAT'],
   'rfe-split-squat': ['LUNGE', 'BACK_FOOT_ELEVATED_DUMBBELL_SPLIT_SQUAT'],
   'step-up': ['SQUAT', 'STEP_UP'],
   'glute-bridge': ['HIP_RAISE', 'HIP_RAISE'],
@@ -32,10 +35,10 @@ export const GARMIN_KEY: Record<string, [category: string, name?: string]> = {
   'dead-bug': ['HIP_STABILITY', 'DEAD_BUG'],
   'bird-dog': ['HIP_STABILITY', 'QUADRUPED_WITH_LEG_LIFT'],
   'russian-twist': ['CORE', 'RUSSIAN_TWIST'],
-  'toe-tap': ['LEG_RAISE'],
+  'toe-tap': ['LEG_RAISE', 'SINGLE_LEG_LOWERING_DRILL'],
   'reverse-crunch': ['CRUNCH', 'REVERSE_CRUNCH'],
   'mountain-climber': ['PLANK', 'MOUNTAIN_CLIMBER_WITH_HANDS_ON_BENCH'],
-  'suitcase-march': ['CARRY'],
+  'suitcase-march': ['CARRY', 'FARMERS_CARRY'],
 };
 
 export interface GarminSet {

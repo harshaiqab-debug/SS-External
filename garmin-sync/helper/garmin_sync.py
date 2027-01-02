@@ -21,6 +21,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import termios
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -93,7 +94,8 @@ def build_sets(workout: dict, activity_seconds: float, names: bool = True) -> li
         kg = s.get("weightKg")
         out.append(
             {
-                "exercises": [{"category": s["category"], "name": s.get("name") if names else None}],
+                # 100 marks the exercise as entered by a person, not guessed by the watch
+                "exercises": [{"category": s["category"], "name": s.get("name") if names else None, "probability": 100}],
                 "duration": round(s["seconds"] * scale, 1),
                 "repetitionCount": s.get("reps"),
                 "weight": round(kg * 1000) if kg else None,  # Garmin stores grams
@@ -320,8 +322,13 @@ def login() -> None:
 
     tokens = HOME / "tokens"
     print("Sign in to Garmin. This is kept only on this Mac.")
-    email = input("Garmin email: ").strip()
-    password = getpass.getpass("Garmin password (nothing shows as you type): ")
+    if sys.stdin.isatty():
+        termios.tcflush(sys.stdin, termios.TCIFLUSH)  # forget keys pressed during the earlier steps
+    email = password = ""
+    while not email:
+        email = input("Garmin email: ").strip()
+    while not password:
+        password = getpass.getpass("Garmin password (nothing shows as you type): ")
     client = Garmin(email, password, prompt_mfa=lambda: input("Code Garmin sent you: ").strip())
     client.login()
     client.client.dump(str(tokens))

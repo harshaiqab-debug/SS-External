@@ -19,6 +19,11 @@ test('every exercise Garmin can take has a key', () => {
   for (const id of Object.keys(GARMIN_KEY)) expect(VARIATIONS[id]).toBeDefined();
 });
 
+test('every exercise goes to Garmin by name, because a category alone can come without muscles', () => {
+  for (const [id, [, name]] of Object.entries(GARMIN_KEY)) expect(name, id).toBeTruthy();
+  for (const [id, [, name]] of Object.entries(GARMIN_EXERCISE)) expect(name, id).toBeDefined();
+});
+
 test('finished sets carry exercise, reps, weight and time; skipped ones are left out', () => {
   const w = garminWorkout(log);
   expect(w).toMatchObject({ v: 1, id: 'x', startedAt: log.startedAt, durationSeconds: 1354 });

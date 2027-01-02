@@ -15,7 +15,7 @@ const WARMUP_SECONDS = 60;
 
 /**
  * Variation → [FIT exercise_category, exercise name within that category].
- * A missing name means Garmin has no exact match, so only the category is sent.
+ * Where Garmin has no exact match this is the closest exercise, as in GARMIN_KEY.
  */
 export const GARMIN_EXERCISE: Record<string, [category: number, name?: number]> = {
   'incline-push-up': [22, 27], 'push-up': [22, 77], 'decline-push-up': [22, 13], // push_up
@@ -27,16 +27,17 @@ export const GARMIN_EXERCISE: Record<string, [category: number, name?: number]> 
   'incline-reverse-fly': [9, 11], // flye: incline reverse flye
   'db-curl': [7, 46], 'hammer-curl': [7, 16], // curl
   'bodyweight-squat': [28, 100], 'goblet-squat': [28, 37], // squat: air squat / goblet
-  'split-squat': [17], 'rfe-split-squat': [17, 5], 'step-up': [17], // lunge
+  'split-squat': [28, 28], 'step-up': [28, 66], // squat: dumbbell split squat / step-up
+  'rfe-split-squat': [17, 5], // lunge
   'glute-bridge': [10, 11], 'single-leg-glute-bridge': [10, 30], // hip_raise
   'db-rdl': [8, 23], // deadlift: romanian
   plank: [19, 43], 'side-plank': [19, 66], // plank
   'dead-bug': [11, 1], 'bird-dog': [11, 19], // hip_stability: dead bug / quadruped with leg lift
   'russian-twist': [5, 46], // core
-  'toe-tap': [16], // leg_raise
+  'toe-tap': [16, 17], // leg_raise: single-leg lowering drill
   'reverse-crunch': [6, 46], // crunch
   'mountain-climber': [19, 40], // plank: mountain climber with hands on bench
-  'suitcase-march': [3], // carry
+  'suitcase-march': [3, 7], // carry: farmer's carry
 };
 
 // Base types (FIT protocol)
