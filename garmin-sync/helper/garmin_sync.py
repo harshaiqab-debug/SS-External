@@ -94,7 +94,8 @@ def build_sets(workout: dict, activity_seconds: float, names: bool = True) -> li
         kg = s.get("weightKg")
         out.append(
             {
-                "exercises": [{"category": s["category"], "name": s.get("name") if names else None}],
+                # 100 marks the exercise as entered by a person, not guessed by the watch
+                "exercises": [{"category": s["category"], "name": s.get("name") if names else None, "probability": 100}],
                 "duration": round(s["seconds"] * scale, 1),
                 "repetitionCount": s.get("reps"),
                 "weight": round(kg * 1000) if kg else None,  # Garmin stores grams

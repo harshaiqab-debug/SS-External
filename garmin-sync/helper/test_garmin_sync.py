@@ -112,7 +112,7 @@ class Tests(unittest.TestCase):
     def test_unknown_name_falls_back_to_the_category(self):
         inbox, garmin = FakeInbox(WORKOUT), FakeGarmin(WATCH, errors=[http_error(400)])
         play(inbox, garmin)
-        self.assertEqual(garmin.written[0][1][0]["exercises"], [{"category": "SQUAT", "name": None}])
+        self.assertEqual(garmin.written[0][1][0]["exercises"], [{"category": "SQUAT", "name": None, "probability": 100}])
 
     def test_waits_then_uploads_and_reports_a_late_watch_session(self):
         inbox, garmin, notes = FakeInbox(WORKOUT), FakeGarmin(), []
