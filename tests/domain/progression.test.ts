@@ -4,6 +4,13 @@ import type { ProgressState } from '../../src/domain/types';
 
 test('defaults to the easiest step', () => expect(getProgress({}, 'squat')).toEqual({ stepIndex: 0, cleanStreak: 0 }));
 
+test('push-ups start at 6 reps and "too hard" goes down to 4, even with old push-up progress', () => {
+  const old: ProgressState = { 'push-horizontal': { stepIndex: 2, cleanStreak: 1 } };
+  expect(LADDERS['push-up'].steps[getProgress(old, 'push-up').stepIndex].target).toEqual({ kind: 'reps', reps: 6 });
+  const easier = getProgress(recordCompletion(old, 'push-up', 'too_hard'), 'push-up');
+  expect(LADDERS['push-up'].steps[easier.stepIndex].target).toEqual({ kind: 'reps', reps: 4 });
+});
+
 test('two clean completions step up', () => {
   let s: ProgressState = {};
   s = recordCompletion(s, 'squat');

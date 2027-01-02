@@ -70,6 +70,14 @@ function ladder(id: string, dayTypes: DayType[], ...steps: LadderStep[][]): Ladd
 export const LADDERS: Record<string, Ladder> = Object.fromEntries(
   [
     // Push
+    // Starts at 6 reps, so "too hard" has an easier step to go down to.
+    { ...ladder('push-up', ['push'],
+      reps('incline-push-up', [4, 6, 8, 10, 12]),
+      reps('push-up', [6, 8, 10]),
+      reps('push-up', [8], 'slow'),
+      reps('decline-push-up', [6, 8, 10])), startStep: 1 },
+    // Retired: replaced by 'push-up'. Its steps can't change, because past
+    // workouts store a step number and would show the wrong reps.
     ladder('push-horizontal', ['push'],
       reps('incline-push-up', [8, 10, 12]),
       reps('push-up', [6, 8, 10]),
@@ -78,9 +86,11 @@ export const LADDERS: Record<string, Ladder> = Object.fromEntries(
     ladder('db-press', ['push'],
       reps('db-bench-press', [8, 10, 12]),
       reps('db-bench-press', [10, 12], 'slow')),
+    // Retired: strenuous for the owner, who presses flat every time instead.
     ladder('db-incline-press', ['push'],
       reps('db-incline-press', [8, 10, 12]),
       reps('db-incline-press', [10, 12], 'slow')),
+    // Paused: pressing overhead strained the owner's neck and back.
     ladder('shoulder-press', ['push'],
       reps('db-shoulder-press', [8, 10, 12]),
       reps('db-shoulder-press', [10, 12], 'slow')),
@@ -133,7 +143,7 @@ export const LADDERS: Record<string, Ladder> = Object.fromEntries(
     // Core
     ladder('plank', ['core'], secs('plank', [20, 30, 40, 45])),
     ladder('side-plank', ['core'], secs('side-plank', [15, 20, 30])),
-    ladder('dead-bug', ['core'], reps('dead-bug', [6, 8, 10])),
+    ladder('dead-bug', ['core', 'push'], reps('dead-bug', [6, 8, 10])),
     ladder('bird-dog', ['core'], reps('bird-dog', [6, 8, 10])),
     ladder('russian-twist', ['core'], reps('russian-twist', [8, 12, 16])),
     ladder('toe-tap', ['core'], reps('toe-tap', [6, 8, 10])),
@@ -146,7 +156,7 @@ export const LADDERS: Record<string, Ladder> = Object.fromEntries(
 );
 
 export const DAY_SLOTS: Record<DayType, DaySlots> = {
-  push: { dayType: 'push', slots: [['push-horizontal'], ['db-press', 'db-incline-press'], ['shoulder-press'], ['dips']] },
+  push: { dayType: 'push', slots: [['push-up'], ['db-press'], ['dead-bug'], ['dips']] },
   pull: { dayType: 'pull', slots: [['bent-over-row'], ['one-arm-row'], ['seated-reverse-fly'], ['curl', 'hammer-curl']] },
   legs: { dayType: 'legs', slots: [['squat'], ['hinge'], ['glute'], ['step-up']] },
   core: { dayType: 'core', slots: [['plank', 'mountain-climber'], ['dead-bug', 'toe-tap', 'bird-dog'], ['suitcase-march', 'side-plank'], ['reverse-crunch', 'russian-twist']] },

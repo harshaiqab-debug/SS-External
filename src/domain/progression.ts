@@ -6,7 +6,7 @@ export const GAP_DAYS = 5;
 
 export function getProgress(state: ProgressState, ladderId: string): LadderProgress {
   const p = state[ladderId];
-  if (!p) return { stepIndex: 0, cleanStreak: 0 };
+  if (!p) return { stepIndex: LADDERS[ladderId]?.startStep ?? 0, cleanStreak: 0 };
   const stepIndex = clampStep(ladderId, Number.isFinite(p.stepIndex) ? p.stepIndex : 0);
   return stepIndex === p.stepIndex ? p : { ...p, stepIndex };
 }
