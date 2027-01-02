@@ -116,7 +116,7 @@ test('feedback on the done screen changes progression', async () => {
   const row = screen.getByRole('group', { name: /incline push-up/i });
   await user.click(within(row).getByRole('radio', { name: /too easy/i }));
   await user.click(screen.getByRole('button', { name: /save workout/i }));
-  expect(loadState(mem).progress['push-horizontal'].stepIndex).toBe(1);
+  expect(loadState(mem).progress['push-up'].stepIndex).toBe(2);
   expect(loadState(mem).introsSeen['incline-push-up']).toBe(1);
 });
 
@@ -247,7 +247,7 @@ test('body weight setting saves valid values only', async () => {
 
 
 test('after the last set the app offers 5 more minutes', async () => {
-  renderApp();
+  renderApp(stateWithCompleted('2026-11-27', 'push'));
   await user.click(start());
   for (let i = 0; i < 20 && !screen.queryByText(/got 5 more minutes/i); i++)
     await user.click(screen.getByRole('button', { name: /^skip/i }));
@@ -255,7 +255,7 @@ test('after the last set the app offers 5 more minutes', async () => {
   await user.click(screen.getByRole('button', { name: /keep going/i }));
   // rest first, then the added alternate exercise
   await user.click(screen.getByRole('button', { name: /skip rest/i }));
-  expect(screen.getByRole('heading', { name: /incline dumbbell press/i })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: /hammer curl/i })).toBeInTheDocument();
 });
 
 test('finish on the offer goes to the done screen', async () => {
@@ -287,7 +287,7 @@ test('done screen shows minutes, calories and sets', async () => {
 });
 
 test('moved up shows the next level', async () => {
-  renderApp({ ...defaultState(), progress: { 'push-horizontal': { stepIndex: 0, cleanStreak: 1 } }, introsSeen: { 'incline-push-up': 3 } });
+  renderApp({ ...defaultState(), progress: { 'push-up': { stepIndex: 2, cleanStreak: 1 } }, introsSeen: { 'incline-push-up': 3 } });
   await user.click(start());
   await user.click(screen.getByRole('button', { name: /skip warm-up/i }));
   await user.click(screen.getByRole('button', { name: /set done/i }));
@@ -349,18 +349,18 @@ test('time spent on the offer does not count as workout time', async () => {
 });
 
 test('keep going updates the same workout and shows intros for new moves', async () => {
-  renderApp();
+  renderApp(stateWithCompleted('2026-11-27', 'push'));
   await user.click(start());
   await skipToOffer();
   await user.click(screen.getByRole('button', { name: /keep going/i }));
   await user.click(screen.getByRole('button', { name: /skip rest/i }));
   expect(screen.getByRole('button', { name: /start exercise/i })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: /incline dumbbell press/i })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: /hammer curl/i })).toBeInTheDocument();
   await skipToEnd();
   const h = loadState(mem).history;
-  expect(h).toHaveLength(1);
-  expect(h[0].extended).toBe(true);
-  expect(loadState(mem).introsSeen['db-incline-press']).toBe(1);
+  expect(h).toHaveLength(2);
+  expect(h[1].extended).toBe(true);
+  expect(loadState(mem).introsSeen['hammer-curl']).toBe(1);
 });
 
 test('extended plan renders without duplicate React keys', async () => {

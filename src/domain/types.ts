@@ -25,6 +25,8 @@ export interface Ladder {
   id: string;
   dayTypes: DayType[];
   steps: LadderStep[];
+  /** where someone new to this ladder begins; the easiest step if absent */
+  startStep?: number;
 }
 
 /** each slot = interchangeable ladder ids, rotated for variety */
