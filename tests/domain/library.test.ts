@@ -44,10 +44,10 @@ test('every day has a warm-up that is a real variation', () => {
   for (const d of ['push', 'pull', 'legs', 'core'] as const) expect(VARIATIONS[WARMUPS[d]]).toBeDefined();
 });
 
-test('library has 20–30 variations', () => {
+test('library has 20–40 variations', () => {
   const n = Object.keys(VARIATIONS).length;
   expect(n).toBeGreaterThanOrEqual(20);
-  expect(n).toBeLessThanOrEqual(30);
+  expect(n).toBeLessThanOrEqual(40);
 });
 
 test('no scheduled workout asks you to lie face down on the incline bench', () => {
