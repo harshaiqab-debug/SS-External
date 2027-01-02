@@ -17,7 +17,10 @@ import { foodBetween } from '../domain/food';
 import { dayTotals, type Meal } from '../domain/meal';
 import { logKcal } from '../domain/calories';
 import type { DayType, SessionLog, WeighIn } from '../domain/types';
+import type { Area } from '../domain/overall';
+import { Big, Card } from './Card';
 import { DAY_LABEL, prettyDate, targetText, timeOfDay, variationName } from './format';
+import { Overview } from './Overview';
 import { WeightCard } from './WeightCard';
 
 interface DashboardProps {
@@ -36,6 +39,10 @@ interface DashboardProps {
   onRemoveWeight?: (date: string) => void;
   /** shown first: app news and today's workout */
   top?: ReactNode;
+  /** the health score and its four areas, and the way to the whole page */
+  areas?: Area[];
+  score?: number;
+  onOverall?: () => void;
   /** export one workout as a Garmin .fit file */
   onExport?: (log: SessionLog) => Promise<string>;
   /** how the automatic sending to Garmin is going for one workout */
@@ -74,27 +81,6 @@ const longDate = (d: string) => {
   const [y, m, dd] = d.split('-').map(Number);
   return new Date(y, m - 1, dd).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 };
-
-function Card({ label, className = '', children }: { label: string; className?: string; children: React.ReactNode }) {
-  const id = `card-${label.replace(/\W+/g, '-').toLowerCase()}`;
-  return (
-    <section className={`dash-card ${className}`} aria-labelledby={id}>
-      <h2 className="dash-label" id={id}>
-        {label}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-function Big({ value, unit }: { value: string | number; unit: string }) {
-  return (
-    <p className="dash-big">
-      <span>{value}</span>
-      <small>{unit}</small>
-    </p>
-  );
-}
 
 function DayTile({ cell, compact = false }: { cell: DayCell; compact?: boolean }) {
   const label = `${longDate(cell.date)}: ${cell.status === 'done' && cell.dayType ? `${DAY_LABEL[cell.dayType]}, ${cell.minutes} min` : cell.status}`;
@@ -260,7 +246,7 @@ function diffText(cur: Totals, prev: Totals) {
   return { workouts: `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}`, minutes: `${m >= 0 ? '+' : '−'}${Math.abs(m)} min` };
 }
 
-export function Dashboard({ history, today, weightKg, weights = [], meals = [], burned = nothingBurned, targetKcal, onSaveWeight, onRemoveWeight, top, onExport, garminStatus }: DashboardProps) {
+export function Dashboard({ history, today, weightKg, weights = [], meals = [], burned = nothingBurned, targetKcal, onSaveWeight, onRemoveWeight, top, areas, score, onOverall, onExport, garminStatus }: DashboardProps) {
   const [tab, setTab] = useState<Tab>('week');
   const [exportStatus, setExportStatus] = useState<Record<string, string>>({});
   const [exporting, setExporting] = useState<string | null>(null);
@@ -348,6 +334,14 @@ export function Dashboard({ history, today, weightKg, weights = [], meals = [], 
     <div className="screen dash">
       {top}
       <CaloriesToday eaten={dayTotals(meals, today).kcal} burned={burned(today)} target={targetKcal} />
+      {areas && onOverall && (
+        <Card label="Overall progress" className="wide overall-card">
+          <Overview areas={areas} score={score} />
+          <button className="secondary-button" onClick={onOverall}>
+            See all my progress
+          </button>
+        </Card>
+      )}
 
       <div className="dash-top dash-period">
         <h2 className="dash-section">Progress</h2>

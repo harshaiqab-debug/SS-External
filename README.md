@@ -40,6 +40,20 @@ bent-over row, goblet squat, dumbbell Romanian deadlift and plank.
 - Tracking is Google's MediaPipe Pose Landmarker (Apache 2.0). Keep
   `@mediapipe/tasks-vision` pinned at 0.10.35: 1.5.0 reports usage to Google.
 
+## Overall progress
+
+The Dashboard shows a health score, and **See all my progress** opens the page
+behind it: weight, BMI, strength, sets per muscle, a week-by-week table, and what
+the Garmin watch measures (VO2 max, fitness age, heart rate, sleep, stress, Body
+Battery and more, sent by the helper on the Mac).
+
+- The score looks at the last 7 days. It is the average of four areas (training,
+  food, recovery, body), and areas without data are left out. The app shows every
+  part of it. The rules are in `src/domain/overall.ts`.
+- It is the app's own sum, not a medical score. The app can't measure muscle
+  growth, so it shows the sets, harder exercises and protein that growth needs.
+- BMI needs a height, from **Food → Food setup**.
+
 ## Finished workouts to Garmin
 
 After a workout the app sends it to a private inbox (a small Cloudflare Worker),

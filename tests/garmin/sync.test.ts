@@ -1,5 +1,5 @@
 import worker, { type Env } from '../../garmin-sync/inbox/worker';
-import { hasPending, parseSetupCode, readWatchDays, syncOnce, syncText, type GarminLink } from '../../src/platform/garminSync';
+import { hasPending, parseSetupCode, readWatchDays, readWatchHealth, syncOnce, syncText, type GarminLink } from '../../src/platform/garminSync';
 import type { SessionLog } from '../../src/domain/types';
 
 const CODE = 'a'.repeat(48);
@@ -89,4 +89,15 @@ test('calories the watch counted reach the app; an inbox without them changes no
   expect(await readWatchDays(l, send)).toBe(l);
   expect((await mac('PUT', '/days', { days: [] })).status).toBe(400);
   expect(await readWatchDays(l, (async () => new Response('{}', { status: 404 })) as typeof fetch)).toBe(l);
+});
+
+test('health numbers reach the app; impossible ones are dropped and older ones kept', async () => {
+  const { send, mac } = inbox();
+  expect(await readWatchHealth(link(), send)).toEqual(link());
+  await mac('PUT', '/health', { health: { rest: { '2026-12-31': 50, '2027-01-01': 900, junk: 50 }, odd: { '2026-12-31': 1 } } });
+  const l = await readWatchHealth(link({ health: { rest: { '2026-11-01': 55 } } }), send);
+  expect(l.health).toEqual({ rest: { '2026-11-01': 55, '2026-12-31': 50 } });
+  expect(await readWatchHealth(l, send)).toBe(l);
+  expect((await mac('PUT', '/health', { health: 3 })).status).toBe(400);
+  expect(await (await mac('GET', '/days')).json()).toEqual({ days: {} });
 });

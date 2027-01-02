@@ -4,7 +4,7 @@ Runs on the Mac every few minutes (see ../setup.sh). For each workout it finds t
 strength session the watch recorded and fills in the exercises, reps and weights.
 If the watch has synced and recorded no session, it uploads the workout as a new one, with the
 heart rate the watch measured all day. Garmin passes new sessions on to Strava.
-It also sends the app the calories and steps the watch counted per day.
+It also sends the app what the watch counted per day: calories, steps, sleep, heart rate, stress and fitness.
 
 The Garmin sign-in lives only in this folder, in tokens/. It is separate from any other
 Garmin tool on the Mac, because two programs sharing one sign-in log each other out.
@@ -38,6 +38,9 @@ MIN_REST_S = 10
 DAYS_EVERY_S = 4 * 60  # every round: the Mac starts one every 5 minutes
 DAYS_BACK = 42
 DAYS_PER_ROUND = 10
+HEALTH_EVERY_S = 3600
+HEALTH_PER_ROUND = 7  # days; two questions to Garmin for each
+VO2MAX_BACK = 180
 
 
 # ---------- matching and sets (no network) ----------
@@ -317,6 +320,68 @@ class Round:
             self.inbox.put_days({d: {**v, "until": round(v["until"] * 1000)} for d, v in known.items()})
             self.record("_days", sent=known)
 
+    def health_of(self, day: str) -> dict:
+        """One day's health numbers; what the watch didn't measure is left out."""
+        s = self.garmin.get_user_summary(day) or {}
+        night = self.garmin.get_sleep_data(day) or {}
+        sleep = night.get("dailySleepDTO") or {}
+        hours = lambda key: round(sleep[key] / 3600, 2) if sleep.get(key) else None
+        moderate, vigorous = s.get("moderateIntensityMinutes"), s.get("vigorousIntensityMinutes")
+        stress = s.get("averageStressLevel")
+        found = {
+            "rest": s.get("restingHeartRate"),
+            "stress": stress if stress is not None and stress >= 0 else None,  # negative: not measured
+            "battery": s.get("bodyBatteryHighestValue"),
+            "active": None if moderate is None and vigorous is None else (moderate or 0) + 2 * (vigorous or 0),
+            "floors": None if s.get("floorsAscended") is None else round(s["floorsAscended"]),
+            "sleep": hours("sleepTimeSeconds"),
+            "deep": hours("deepSleepSeconds"),
+            "rem": hours("remSleepSeconds"),
+            "score": ((sleep.get("sleepScores") or {}).get("overall") or {}).get("value"),
+            "hrv": night.get("avgOvernightHrv"),
+            "breath": sleep.get("averageRespirationValue"),
+            "spo2": sleep.get("averageSpO2Value") or sleep.get("avgSpO2"),
+        }
+        return {k: v for k, v in found.items() if v is not None}
+
+    def health(self) -> None:
+        """Send the health numbers: per day, plus VO2 max and fitness age. Older days are collected a few at a time."""
+        seen = self.ledger.get("_health", {})
+        today = datetime.fromtimestamp(self.now).date()
+        dates = [(today - timedelta(days=n)).isoformat() for n in range(DAYS_BACK)]
+        days = {d: seen["days"][d] for d in dates if d in seen.get("days", {})}
+        missing = [d for d in dates if d not in days]
+        hourly = self.now - seen.get("looked", 0) >= HEALTH_EVERY_S
+        if not hourly and not missing:
+            return
+        general = seen.get("general", {})
+        if hourly:
+            self.record("_health", looked=self.now)
+            # a watch that synced late can still change the last days
+            late = [d for d in dates[:7] if d in dates[:3] or not days.get(d)]
+            missing = late + [d for d in missing if d not in late]
+            vo2max = {}
+            for row in self.garmin.get_max_metrics_range((today - timedelta(days=VO2MAX_BACK)).isoformat(), dates[0]) or []:
+                run = row.get("generic") or {}
+                value = run.get("vo2MaxPreciseValue") or run.get("vo2MaxValue")
+                if value and run.get("calendarDate"):
+                    vo2max[run["calendarDate"]] = value
+            age = self.garmin.get_fitnessage_data(dates[0]) or {}
+            general = {**general, "vo2max": vo2max}
+            if age.get("fitnessAge") and age.get("chronologicalAge"):
+                for name, value in (("age", age["fitnessAge"]), ("younger", age["chronologicalAge"] - age["fitnessAge"])):
+                    general[name] = {d: v for d, v in general.get(name, {}).items() if d in dates} | {dates[0]: round(value, 1)}
+        for d in missing[:HEALTH_PER_ROUND]:
+            days[d] = self.health_of(d)
+        self.record("_health", days=days, general=general)
+        out = {k: v for k, v in general.items() if v}
+        for d in sorted(days):
+            for name, value in days[d].items():
+                out.setdefault(name, {})[d] = value
+        if out != seen.get("sent"):
+            self.inbox.put_health(out)
+            self.record("_health", sent=out)
+
     def ask_signin(self, err: Exception) -> None:
         print(f"sign-in needed: {err}", file=sys.stderr)
         if self.now - self.ledger.get("_signin", {}).get("at", 0) > 24 * 3600:
@@ -350,14 +415,15 @@ class Round:
                 if not self.ledger.get(wid, {}).get("done"):
                     self.tell(wid, "waiting", "garmin")
         self.check_twice()
-        try:
-            self.days()
-        except GarminConnectAuthenticationError as err:
-            self.ask_signin(err)
-            return 1
-        except Exception as err:
-            print(f"days: {type(err).__name__}: {err}", file=sys.stderr)
-            failed = 1
+        for job in (self.days, self.health):
+            try:
+                job()
+            except GarminConnectAuthenticationError as err:
+                self.ask_signin(err)
+                return 1
+            except Exception as err:
+                print(f"{job.__name__}: {type(err).__name__}: {err}", file=sys.stderr)
+                failed = 1
         return failed
 
 
@@ -391,6 +457,10 @@ class Inbox:
 
     def put_days(self, days: dict) -> None:
         r = self.http.put(f"{self.url}/days", json={"days": days}, timeout=30)
+        r.raise_for_status()
+
+    def put_health(self, health: dict) -> None:
+        r = self.http.put(f"{self.url}/health", json={"health": health}, timeout=30)
         r.raise_for_status()
 
 
