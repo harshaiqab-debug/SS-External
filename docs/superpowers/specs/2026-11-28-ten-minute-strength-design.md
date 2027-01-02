@@ -191,7 +191,10 @@ Proposed — the builder may adjust, keeping to the equipment list:
 - **Legs:** bodyweight squat, goblet squat, split squat, rear-foot-elevated
   split squat, step-up (bench/chair), glute bridge, single-leg glute bridge,
   DB Romanian deadlift
-- **Core (carpet):** plank, side plank, dead bug, bird dog, Russian twist
+- **Core:** plank, side plank, dead bug, bird dog, Russian twist, lying toe tap,
+  reverse crunch, slow mountain climber (hands on the bench), suitcase march
+  (one dumbbell). All but the last two on the carpet. No sit-ups or crunches that
+  lift the head: they strain the neck.
 - **Warm-up:** arm circles, bodyweight squats, cat-cow, march in place (or
   similar)
 

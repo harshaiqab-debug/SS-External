@@ -51,6 +51,10 @@ export const VARIATIONS: Record<string, Variation> = Object.fromEntries(
     v('dead-bug', 'Dead bug', ['floor'], ['Lower back pressed into the floor', 'Opposite arm and leg reach out slowly'], true),
     v('bird-dog', 'Bird dog', ['floor'], ['Hands under shoulders, knees under hips', 'Reach opposite arm and leg, hips level'], true),
     v('russian-twist', 'Russian twist', ['floor', 'dumbbells'], ['Lean back slightly, chest up', 'Rotate from your ribs, not your arms', 'Feet on the floor to start']),
+    v('toe-tap', 'Lying toe tap', ['floor'], ['Head and shoulders stay down', 'Lower back pressed into the floor', 'Tap your toes down slowly'], true),
+    v('reverse-crunch', 'Reverse crunch', ['floor'], ['Head and shoulders stay down', 'Curl your hips up, knees to your chest', 'Lower slowly, no swinging']),
+    v('mountain-climber', 'Slow mountain climber', ['bench-flat'], ['Hands on the bench, body in one straight line', 'Bring one knee to your chest, then the other', 'Slow and steady, not running']),
+    v('suitcase-march', 'Suitcase march', ['dumbbells'], ['One dumbbell at your side, stand tall', 'Lift one knee, then the other', 'Don’t lean towards the weight'], true),
   ].map((x) => [x.id, x]),
 );
 
@@ -142,6 +146,12 @@ export const LADDERS: Record<string, Ladder> = Object.fromEntries(
     ladder('dead-bug', ['core', 'push'], reps('dead-bug', [6, 8, 10])),
     ladder('bird-dog', ['core'], reps('bird-dog', [6, 8, 10])),
     ladder('russian-twist', ['core'], reps('russian-twist', [8, 12, 16])),
+    ladder('toe-tap', ['core'], reps('toe-tap', [6, 8, 10])),
+    ladder('reverse-crunch', ['core'],
+      reps('reverse-crunch', [6, 8, 10, 12]),
+      reps('reverse-crunch', [10], 'slow')),
+    ladder('mountain-climber', ['core'], reps('mountain-climber', [8, 12, 16])),
+    ladder('suitcase-march', ['core'], secs('suitcase-march', [20, 30, 40])),
   ].map((l) => [l.id, l]),
 );
 
@@ -149,7 +159,7 @@ export const DAY_SLOTS: Record<DayType, DaySlots> = {
   push: { dayType: 'push', slots: [['push-up'], ['db-press'], ['dead-bug'], ['dips']] },
   pull: { dayType: 'pull', slots: [['bent-over-row'], ['one-arm-row'], ['seated-reverse-fly'], ['curl', 'hammer-curl']] },
   legs: { dayType: 'legs', slots: [['squat'], ['hinge'], ['glute'], ['step-up']] },
-  core: { dayType: 'core', slots: [['plank'], ['dead-bug', 'bird-dog'], ['side-plank'], ['russian-twist']] },
+  core: { dayType: 'core', slots: [['plank', 'mountain-climber'], ['dead-bug', 'toe-tap', 'bird-dog'], ['suitcase-march', 'side-plank'], ['reverse-crunch', 'russian-twist']] },
 };
 
 export const WARMUPS: Record<DayType, string> = {

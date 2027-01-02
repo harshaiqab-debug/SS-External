@@ -80,6 +80,10 @@ export const MUSCLES: Record<string, MusclesWorked> = {
   'dead-bug': m(['abs'], ['obliques']),
   'bird-dog': m(['lower-back', 'glutes'], ['abs']),
   'russian-twist': m(['abs', 'obliques']),
+  'toe-tap': m(['abs']),
+  'reverse-crunch': m(['abs'], ['obliques']),
+  'mountain-climber': m(['abs'], ['shoulders', 'quads']),
+  'suitcase-march': m(['obliques'], ['abs', 'forearms']),
 };
 
 /** Muscles over several exercises. One that is main anywhere is main overall. */

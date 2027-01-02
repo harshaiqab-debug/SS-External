@@ -1,5 +1,6 @@
 import { generateWorkout, estimateSeconds, MAX_SECONDS } from '../../src/domain/generator';
 import { LADDERS } from '../../src/domain/library';
+import { MUSCLES } from '../../src/domain/muscles';
 import type { ProgressState } from '../../src/domain/types';
 
 const days = ['push', 'pull', 'legs', 'core'] as const;
@@ -86,4 +87,16 @@ test('after the beginner phase sessions still have at least 4 exercises', () => 
     expect(w.exercises.length, d).toBeGreaterThanOrEqual(4);
     expect(w.estimatedSeconds).toBeLessThanOrEqual(MAX_SECONDS);
   }
+});
+
+test('core days rotate through every core exercise, and always train the stomach', () => {
+  const seen = new Set<string>();
+  for (let variety = 0; variety < 6; variety++) for (const completedSessions of [0, 50]) for (const progress of [{}, topProgress]) {
+    const w = generateWorkout({ dayType: 'core', progress, completedSessions, variety });
+    expect(w.exercises.length).toBe(4);
+    expect(w.estimatedSeconds).toBeLessThanOrEqual(MAX_SECONDS);
+    expect(w.exercises.filter((e) => MUSCLES[e.variationId].main.includes('abs')).length).toBeGreaterThanOrEqual(2);
+    w.exercises.forEach((e) => seen.add(e.ladderId));
+  }
+  expect([...seen].sort()).toEqual(Object.values(LADDERS).filter((l) => l.dayTypes.includes('core')).map((l) => l.id).sort());
 });

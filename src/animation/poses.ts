@@ -87,6 +87,10 @@ const oneArmRow = (over: Partial<Angles>) => {
   return { ...plantHands(p, [106, BENCH_TOP - 2]), ...over };
 };
 
+// Hands on the bench edge, body straight; `drive` brings one knee to the chest
+const climber = (drive: Partial<Angles> = {}) =>
+  plantHands(place(a({ ...plankLine(39), ...drive }), drive.hipL === undefined ? 'ankleL' : 'ankleR', [22, FLOOR_Y - 10]), [113, BENCH_TOP - 3]);
+
 const DB: Prop = { kind: 'dumbbell-hands' };
 
 export const POSES: Record<string, ExerciseAnimation> = {
@@ -262,5 +266,32 @@ export const POSES: Record<string, ExerciseAnimation> = {
     ],
     props: [{ kind: 'dumbbell-one' }],
     secondsPerCycle: 2, arrow: 'handR',
+  },
+  'toe-tap': {
+    keyPoses: [supine(legs(90, 0)), supine({ hipL: 90, kneeL: 0, hipR: 50, kneeR: -66 })],
+    props: [],
+    secondsPerCycle: 3, arrow: 'ankleR',
+  },
+  'reverse-crunch': {
+    keyPoses: [
+      place(a({ torso: 180, neck: 180, ...arms(-2, -2), ...legs(90, 0) }), 'shoulder', [58, FLOOR_Y - 6]),
+      place(a({ torso: 205, neck: 180, ...arms(-2, -2), ...legs(138, 40) }), 'shoulder', [58, FLOOR_Y - 6]),
+    ],
+    props: [],
+    secondsPerCycle: 3, arrow: 'kneeR',
+  },
+  'mountain-climber': {
+    keyPoses: [climber({ hipR: 335, kneeR: 225 }), climber(), climber({ hipL: 335, kneeL: 225 })],
+    props: [{ kind: 'bench-flat', x: 100, w: 90 }],
+    secondsPerCycle: 6, arrow: 'kneeR',
+  },
+  'suitcase-march': {
+    keyPoses: [
+      standing({ hipR: -8, kneeR: -95 }),
+      standing(),
+      place(a({ hipL: -8, kneeL: -95 }), 'ankleR', FOOT),
+    ],
+    props: [{ kind: 'dumbbell-one' }],
+    secondsPerCycle: 4,
   },
 };
