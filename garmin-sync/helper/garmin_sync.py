@@ -35,8 +35,11 @@ TWICE_CHECK_S = 3 * 24 * 3600
 LEDGER_KEEP_S = 90 * 24 * 3600
 MIN_OVERLAP = 0.5
 MIN_REST_S = 10
-DAYS_EVERY_S = 4 * 60  # every round: the Mac starts one every 5 minutes
+DAYS_EVERY_S = 4 * 60  # every round: there is one every 5 minutes
 DAYS_BACK = 42
+STAND_BY_S = 290  # between rounds, stay ready for the app
+LOOK_EVERY_S = 10
+TODAY_EVERY_S = 60  # don't ask Garmin more often than this
 DAYS_PER_ROUND = 10
 HEALTH_EVERY_S = 3600
 HEALTH_PER_ROUND = 7  # days; two questions to Garmin for each
@@ -308,17 +311,41 @@ class Round:
             return d.isoformat() in days and (days[d.isoformat()]["until"] >= end or (today - d).days > 7)
 
         for d in [d for d in dates if not finished(d)][:DAYS_PER_ROUND]:
-            s = self.garmin.get_user_summary(d.isoformat()) or {}
-            active, until = s.get("activeKilocalories"), s.get("wellnessEndTimeGmt")
-            if active is not None and until:
-                days[d.isoformat()] = {"active": round(active), "until": utc(until), **self.detail(d.isoformat(), s)}
+            found = self.day_of(d.isoformat())
+            if found:
+                days[d.isoformat()] = found
             elif (today - d).days > 7:
                 days[d.isoformat()] = {"active": None, "until": 0}  # no watch that day: don't ask again
+        self.send_days(days)
+
+    def day_of(self, day: str) -> dict | None:
+        s = self.garmin.get_user_summary(day) or {}
+        active, until = s.get("activeKilocalories"), s.get("wellnessEndTimeGmt")
+        return {"active": round(active), "until": utc(until), **self.detail(day, s)} if active is not None and until else None
+
+    def send_days(self, days: dict) -> None:
         self.record("_days", days=days)
         known = {d: v for d, v in days.items() if v["active"] is not None}
-        if known != seen.get("sent"):
+        if known != self.ledger["_days"].get("sent"):
             self.inbox.put_days({d: {**v, "until": round(v["until"] * 1000)} for d, v in known.items()})
             self.record("_days", sent=known)
+
+    def stand_by(self, clock=time.time, sleep=time.sleep) -> None:
+        """Until the next round: when the app is open, ask Garmin for today right away."""
+        start = asked = self.now
+        while clock() < start + STAND_BY_S:
+            sleep(LOOK_EVERY_S)
+            now = clock()
+            if now - asked < TODAY_EVERY_S or now >= start + STAND_BY_S:
+                continue
+            ago = self.inbox.wanted()
+            if ago is None or ago >= now - asked:
+                continue
+            asked = now
+            today = datetime.fromtimestamp(now).date().isoformat()
+            found = self.day_of(today)
+            if found:
+                self.send_days({**self.ledger.get("_days", {}).get("days", {}), today: found})
 
     def health_of(self, day: str) -> dict:
         """One day's health numbers; what the watch didn't measure is left out."""
@@ -459,6 +486,13 @@ class Inbox:
         r = self.http.put(f"{self.url}/days", json={"days": days}, timeout=30)
         r.raise_for_status()
 
+    def wanted(self) -> float | None:
+        """Seconds since the app last asked for the days."""
+        r = self.http.get(f"{self.url}/wanted", timeout=30)
+        r.raise_for_status()
+        ago = r.json()["ago"]
+        return None if ago is None else ago / 1000
+
     def put_health(self, health: dict) -> None:
         r = self.http.put(f"{self.url}/health", json={"health": health}, timeout=30)
         r.raise_for_status()
@@ -512,10 +546,19 @@ def main() -> int:
     ledger_file = HOME / "ledger.json"
     ledger = json.loads(ledger_file.read_text()) if ledger_file.exists() else {}
     try:
-        return Round(Inbox(config["url"], config["code"]), connect_garmin, ledger, time.time(), notify, save_ledger).run()
+        current = Round(Inbox(config["url"], config["code"]), connect_garmin, ledger, time.time(), notify, save_ledger)
+        failed = current.run()
+        if failed:
+            return failed  # the Mac starts the next round
+        current.stand_by()
     except OSError as err:  # no network (requests' errors are OSErrors): the next round tries again
         print(f"inbox not reachable: {type(err).__name__}", file=sys.stderr)
         return 1
+    except Exception as err:  # Garmin failed while standing by: the next round reports what is wrong
+        print(f"standing by: {type(err).__name__}: {err}", file=sys.stderr)
+        return 1
+    # the next round, with this file as it is now: an update takes effect, and no gap opens after the Mac slept
+    os.execv(sys.executable, [sys.executable, *sys.argv])
 
 
 if __name__ == "__main__":

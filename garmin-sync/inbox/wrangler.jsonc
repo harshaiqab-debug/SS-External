@@ -4,5 +4,7 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   // no id on purpose: the first deploy creates the storage
-  "kv_namespaces": [{ "binding": "INBOX" }]
+  "kv_namespaces": [{ "binding": "INBOX" }],
+  "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "Live" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Live"] }]
 }

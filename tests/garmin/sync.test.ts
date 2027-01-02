@@ -1,4 +1,4 @@
-import worker, { type Env } from '../../garmin-sync/inbox/worker';
+import worker, { Live, type Env } from '../../garmin-sync/inbox/worker';
 import { hasPending, parseSetupCode, readWatchDays, readWatchHealth, syncOnce, syncText, type GarminLink } from '../../src/platform/garminSync';
 import type { SessionLog } from '../../src/domain/types';
 
@@ -12,8 +12,11 @@ const link = (over: Partial<GarminLink> = {}): GarminLink => ({ url: URL_, code:
 
 function inbox() {
   const m = new Map<string, string>();
+  const s = new Map<string, unknown>();
+  const live = new Live({ storage: { get: async <T,>(k: string) => s.get(k) as T | undefined, put: async (k, v) => void s.set(k, v) } });
   const env: Env = {
     CODE,
+    LIVE: { idFromName: (name) => name, get: () => live },
     INBOX: {
       get: async (k) => m.get(k) ?? null,
       put: async (k, v) => void m.set(k, v),
@@ -89,6 +92,16 @@ test('calories the watch counted reach the app; an inbox without them changes no
   expect(await readWatchDays(l, send)).toBe(l);
   expect((await mac('PUT', '/days', { days: [] })).status).toBe(400);
   expect(await readWatchDays(l, (async () => new Response('{}', { status: 404 })) as typeof fetch)).toBe(l);
+});
+
+test('the Mac learns when the app is open; days from before that keep working', async () => {
+  const { m, send, mac } = inbox();
+  const ago = async () => ((await (await mac('GET', '/wanted')).json()) as { ago: number | null }).ago;
+  expect(await ago()).toBeNull();
+  m.set('days', JSON.stringify({ days: { '2026-12-31': { active: 1, until: 5 } } }));
+  expect((await readWatchDays(link(), send)).days).toEqual({ '2026-12-31': { active: 1, until: 5 } });
+  expect(await ago()).toBeLessThan(1000);
+  expect((await mac('GET', '/wanted', undefined, 'nope')).status).toBe(401);
 });
 
 test('health numbers reach the app; impossible ones are dropped and older ones kept', async () => {

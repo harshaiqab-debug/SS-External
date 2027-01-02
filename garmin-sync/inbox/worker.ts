@@ -9,8 +9,14 @@ export interface Kv {
   delete(key: string): Promise<void>;
   list(opts: { prefix: string }): Promise<{ keys: { name: string }[] }>;
 }
+interface Store {
+  get<T>(key: string): Promise<T | undefined>;
+  put(key: string, value: unknown): Promise<void>;
+}
 export interface Env {
   INBOX: Kv;
+  /** what must arrive within seconds: KV can serve a value that is a minute old */
+  LIVE: { idFromName(name: string): unknown; get(id: unknown): { fetch(req: Request): Promise<Response> } };
   /** shared secret, set with `wrangler secret put CODE` */
   CODE?: string;
 }
@@ -49,6 +55,28 @@ const reply = (status: number, body: unknown) =>
     },
   });
 
+/** The days, and when the app last asked for them: that tells the Mac that someone is looking. */
+export class Live {
+  private store: Store;
+  constructor(ctx: { storage: Store }) {
+    this.store = ctx.storage;
+  }
+
+  async fetch(req: Request): Promise<Response> {
+    if (req.method === 'PUT') {
+      await this.store.put('days', await req.json());
+      return Response.json({ ok: true });
+    }
+    if (new URL(req.url).pathname === '/wanted') {
+      const at = await this.store.get<number>('wanted');
+      // how long ago, so that the two clocks needn't agree
+      return Response.json({ ago: at === undefined ? null : Date.now() - at });
+    }
+    await this.store.put('wanted', Date.now());
+    return Response.json({ days: (await this.store.get('days')) ?? null });
+  }
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === 'OPTIONS') return reply(200, {});
@@ -69,15 +97,24 @@ export default {
       const found = await Promise.all(ids.map(async (x) => [x, await env.INBOX.get(`s:${x}`)] as const));
       return reply(200, { status: Object.fromEntries(found.filter(([, s]) => s).map(([x, s]) => [x, JSON.parse(s!)])) });
     }
+    const live = (method: string, path: string, body?: unknown) =>
+      env.LIVE.get(env.LIVE.idFromName('live')).fetch(new Request(`https://live/${path}`, { method, body: body === undefined ? undefined : JSON.stringify(body) }));
+    if (req.method === 'GET' && kind === 'wanted' && !id) return reply(200, await (await live('GET', 'wanted')).json());
     // calories burned per day, and health numbers: all days in one entry, so that reading and writing stay cheap
     if ((kind === 'days' || kind === 'health') && !id) {
+      if (req.method === 'GET' && kind === 'days') {
+        const { days } = (await (await live('GET', 'days')).json()) as { days: unknown };
+        if (days) return reply(200, { days });
+        // sent before LIVE existed
+      }
       if (req.method === 'GET') return reply(200, JSON.parse((await env.INBOX.get(kind)) ?? `{"${kind}":{}}`));
       if (req.method === 'PUT') {
         const text = await req.text();
         if (text.length > MAX_BYTES) return reply(413, { error: 'too big' });
         const values = parse(text)?.[kind];
         if (typeof values !== 'object' || values === null || Array.isArray(values)) return reply(400, { error: `not ${kind}` });
-        await env.INBOX.put(kind, JSON.stringify({ [kind]: values }), { expirationTtl: KEEP_SECONDS });
+        if (kind === 'days') await live('PUT', 'days', values);
+        else await env.INBOX.put(kind, JSON.stringify({ [kind]: values }), { expirationTtl: KEEP_SECONDS });
         return reply(200, { ok: true });
       }
     }
