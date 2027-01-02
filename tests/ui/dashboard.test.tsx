@@ -15,13 +15,13 @@ const history = [
   log('2026-11-28', 'core', 600, 44, [{ ladderId: 'plank', stepIndex: 0, setsDone: 2 }]),
 ];
 const user = userEvent.setup();
-const renderDash = (h = history) => render(<Dashboard history={h} today={TODAY} onBack={() => {}} />);
+const renderDash = (h = history) => render(<Dashboard history={h} today={TODAY} />);
 
 test('week view shows this week totals in the headline and cards', () => {
   renderDash();
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/four workouts\.\s*forty-six minutes\./i);
   expect(screen.getByText('23 – 29 November')).toBeInTheDocument();
-  const kcal = screen.getByRole('region', { name: /calories/i });
+  const kcal = screen.getByRole('region', { name: /calories burned/i });
   expect(within(kcal).getByText('202')).toBeInTheDocument();
   const vs = screen.getByRole('region', { name: /vs last week/i });
   expect(within(vs).getByText('+3')).toBeInTheDocument();
@@ -76,7 +76,7 @@ test('history with unknown exercises does not crash the dashboard', () => {
 
 test('each workout in the list can be exported', async () => {
   const onExport = vi.fn().mockResolvedValue('ok');
-  render(<Dashboard history={history} today={TODAY} onBack={() => {}} onExport={onExport} />);
+  render(<Dashboard history={history} today={TODAY} onExport={onExport} />);
   const buttons = screen.getAllByRole('button', { name: /export .* to garmin/i });
   expect(buttons).toHaveLength(4);
   await user.click(buttons[0]);
@@ -85,7 +85,7 @@ test('each workout in the list can be exported', async () => {
 
 test('exporting from the list shows the result on that workout', async () => {
   const onExport = vi.fn().mockResolvedValue('Garmin file ready.');
-  render(<Dashboard history={history} today={TODAY} onBack={() => {}} onExport={onExport} />);
+  render(<Dashboard history={history} today={TODAY} onExport={onExport} />);
   await user.click(screen.getAllByRole('button', { name: /export .* to garmin/i })[0]);
   expect(await screen.findByRole('status')).toHaveTextContent('Garmin file ready.');
 });

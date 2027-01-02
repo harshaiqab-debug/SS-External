@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { LADDERS } from '../domain/library';
 import {
   addDays,
@@ -12,15 +12,30 @@ import {
   type LadderGain,
   type Totals,
 } from '../domain/stats';
+import type { Burned } from '../domain/burned';
+import { foodBetween } from '../domain/food';
+import { dayTotals, type Meal } from '../domain/meal';
 import { logKcal } from '../domain/calories';
-import type { DayType, SessionLog } from '../domain/types';
-import { DAY_LABEL, prettyDate, targetText, variationName } from './format';
+import type { DayType, SessionLog, WeighIn } from '../domain/types';
+import { DAY_LABEL, prettyDate, targetText, timeOfDay, variationName } from './format';
+import { WeightCard } from './WeightCard';
 
 interface DashboardProps {
   history: SessionLog[];
   today: string;
   weightKg?: number;
-  onBack: () => void;
+  /** daily weigh-ins, oldest first */
+  weights?: WeighIn[];
+  /** food logged in the Food section */
+  meals?: Meal[];
+  /** calories burned by moving on a day */
+  burned?: (date: string) => Burned;
+  /** calories to eat a day, before burned ones are added */
+  targetKcal?: number;
+  onSaveWeight?: (w: WeighIn) => void;
+  onRemoveWeight?: (date: string) => void;
+  /** shown first: app news and today's workout */
+  top?: ReactNode;
   /** export one workout as a Garmin .fit file */
   onExport?: (log: SessionLog) => Promise<string>;
   /** how the automatic sending to Garmin is going for one workout */
@@ -28,6 +43,9 @@ interface DashboardProps {
 }
 
 type Tab = 'week' | 'month';
+
+const nothingBurned = (): Burned => ({ kcal: 0, trained: 0, watch: false, workouts: false });
+const num = (n: number) => Math.round(n).toLocaleString('en-GB');
 
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
@@ -203,13 +221,46 @@ function MovedUp({ gains, period }: { gains: LadderGain[]; period: string }) {
   );
 }
 
+/** Food and movement at a glance; the details are in the Food section. */
+function CaloriesToday({ eaten, burned, target }: { eaten: number; burned: Burned; target?: number }) {
+  const left = target === undefined ? undefined : target + burned.kcal - eaten;
+  const moving = burned.kcal - burned.trained;
+  return (
+    <Card label="Calories today" className="wide">
+      <dl className="cal-today">
+        <div>
+          <dt>Eaten</dt>
+          <dd>{num(eaten)}</dd>
+        </div>
+        <div>
+          <dt>Burned</dt>
+          <dd>{num(burned.kcal)}</dd>
+        </div>
+        {left !== undefined && (
+          <div>
+            <dt>{left < 0 ? 'Over' : 'Left'}</dt>
+            <dd>{num(Math.abs(left))}</dd>
+          </div>
+        )}
+      </dl>
+      <p className="dash-note">
+        {burned.watch
+          ? `Burned: ${num(moving)} from steps and daily movement${burned.steps === undefined ? '' : ` (${num(burned.steps)} steps)`}, ${num(burned.trained)} from workouts. Garmin’s count${burned.until ? ` up to ${timeOfDay(burned.until)}, your watch’s last sync` : ''}, without what your body uses at rest.`
+          : burned.workouts
+            ? 'Burned in your workout. Nothing from Garmin yet today.'
+            : 'Nothing burned yet from Garmin or a workout today.'}
+      </p>
+    </Card>
+  );
+}
+
 function diffText(cur: Totals, prev: Totals) {
   const d = cur.workouts - prev.workouts;
   const m = cur.minutes - prev.minutes;
   return { workouts: `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}`, minutes: `${m >= 0 ? '+' : '−'}${Math.abs(m)} min` };
 }
 
-export function Dashboard({ history, today, weightKg, onBack, onExport, garminStatus }: DashboardProps) {
+export function Dashboard({ history, today, weightKg, weights = [], meals = [], burned = nothingBurned, targetKcal, onSaveWeight, onRemoveWeight, top, onExport, garminStatus }: DashboardProps) {
   const [tab, setTab] = useState<Tab>('week');
   const [exportStatus, setExportStatus] = useState<Record<string, string>>({});
   const [exporting, setExporting] = useState<string | null>(null);
@@ -235,6 +286,7 @@ export function Dashboard({ history, today, weightKg, onBack, onExport, garminSt
   const inRange = done
     .filter((h) => h.date >= range.from && h.date <= range.to)
     .sort((a, b) => (a.date === b.date ? b.startedAt - a.startedAt : a.date < b.date ? 1 : -1));
+  const eaten = foodBetween(meals, range.from, range.to, today);
   const gains = tab === 'week' ? gainsBetween(history, range.from, range.to) : month.progress;
 
   // best period so far, for the calorie gauge
@@ -246,6 +298,24 @@ export function Dashboard({ history, today, weightKg, onBack, onExport, garminSt
     }
     return Math.max(0, ...per.values());
   }, [done, tab, weightKg]);
+
+  // with Garmin: all movement in the period, against the best period so far
+  const moved = useMemo(() => {
+    const per = new Map<string, number>();
+    let kcal = 0;
+    let steps = 0;
+    let watch = false;
+    for (let d = addDays(today, -44); d <= today; d = addDays(d, 1)) {
+      const b = burned(d);
+      const key = tab === 'week' ? mondayOf(d) : d.slice(0, 7);
+      per.set(key, (per.get(key) ?? 0) + b.kcal);
+      if (d < range.from || d > range.to) continue;
+      kcal += b.kcal;
+      steps += b.steps ?? 0;
+      watch ||= b.watch;
+    }
+    return { kcal, steps, watch, best: Math.max(0, ...per.values()) };
+  }, [burned, today, tab, range.from, range.to]);
 
   const period = tab === 'week' ? 'week' : 'month';
   const step = (dir: -1 | 1) => {
@@ -276,10 +346,11 @@ export function Dashboard({ history, today, weightKg, onBack, onExport, garminSt
 
   return (
     <div className="screen dash">
-      <div className="dash-top">
-        <button className="text-button" onClick={onBack}>
-          Back
-        </button>
+      {top}
+      <CaloriesToday eaten={dayTotals(meals, today).kcal} burned={burned(today)} target={targetKcal} />
+
+      <div className="dash-top dash-period">
+        <h2 className="dash-section">Progress</h2>
         <div className="seg-control" role="group" aria-label="Period">
           <button aria-pressed={tab === 'week'} onClick={() => setTab('week')}>
             Week
@@ -340,10 +411,25 @@ export function Dashboard({ history, today, weightKg, onBack, onExport, garminSt
           </Card>
         )}
 
-        <Card label="Calories">
-          <Big value={totals.kcal} unit="kcal" />
-          <Gauge value={totals.kcal} max={bestKcal} />
-          <p className="dash-note">≈ estimate. Full gauge = your best {period}.</p>
+        {onSaveWeight && onRemoveWeight && (
+          <WeightCard weights={weights} today={today} range={range} period={period} onSave={onSaveWeight} onRemove={onRemoveWeight} />
+        )}
+
+        {eaten.average && (
+          <Card label="Calories eaten" className="wide">
+            <Big value={Math.round(eaten.average.kcal).toLocaleString('en-GB')} unit="kcal a day" />
+            <p className="dash-note">
+              ≈ average over {eaten.daysCounted} {eaten.daysCounted === 1 ? 'day' : 'days'}, with {Math.round(eaten.average.protein)} g protein.
+            </p>
+          </Card>
+        )}
+
+        <Card label="Calories burned">
+          <Big value={moved.watch ? num(moved.kcal) : totals.kcal} unit="kcal" />
+          <Gauge value={moved.watch ? moved.kcal : totals.kcal} max={moved.watch ? moved.best : bestKcal} />
+          <p className="dash-note">
+            {moved.watch ? `≈ by moving and in workouts, ${num(moved.steps)} steps. From Garmin.` : '≈ estimate, workouts only.'} Full gauge = your best {period}.
+          </p>
         </Card>
 
         <Card label="Streak" className="night">

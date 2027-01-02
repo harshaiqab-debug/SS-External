@@ -2,6 +2,7 @@
 
 import base64
 import unittest
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 from garminconnect import GarminConnectAuthenticationError, GarminConnectConnectionError
@@ -28,10 +29,13 @@ def http_error(status):
 class FakeInbox:
     def __init__(self, *workouts):
         self.items = {w["id"]: w for w in workouts}
-        self.told = []
+        self.told, self.days = [], []
 
     def workouts(self):
         return list(self.items.values())
+
+    def put_days(self, days):
+        self.days.append(days)
 
     def put_status(self, wid, state, note):
         self.told.append((wid, state, note))
@@ -43,9 +47,14 @@ class FakeGarmin:
     def __init__(self, *activities, sets=GUESS, errors=()):
         self.activities, self.sets, self.errors = list(activities), sets, list(errors)
         self.written, self.uploads = [], 0
+        self.asked, self.summaries = [], {}
 
     def get_activities_by_date(self, *_):
         return self.activities
+
+    def get_user_summary(self, date):
+        self.asked.append(date)
+        return self.summaries.get(date, {})
 
     def get_activity_exercise_sets(self, _):
         return {"exerciseSets": self.sets}
@@ -149,11 +158,42 @@ class Tests(unittest.TestCase):
         self.assertEqual(garmin.written, [])
         self.assertEqual(inbox.told, [("w1", "done", "filled")])
 
-    def test_nothing_waiting_means_garmin_is_not_contacted(self):
+    def test_sends_calories_per_day_and_asks_again_only_for_open_days(self):
+        now = datetime(2027, 1, 1, 14, 0).timestamp()
+        end = lambda day, hour: datetime(2027, 1, day, hour).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.0")
+        garmin, inbox, ledger = FakeGarmin({**WATCH, "calories": 36.0}), FakeInbox(), {}
+        garmin.summaries = {
+            "2027-01-01": {"activeKilocalories": 1.0, "wellnessEndTimeGmt": end(1, 9)},
+            "2026-12-31": {
+                "activeKilocalories": 117.0, "wellnessEndTimeGmt": end(1, 0), "totalSteps": 7803,
+                "includesActivityData": True, "restingCaloriesFromActivity": 17.0,
+            },
+        }
+        play(inbox, garmin, ledger, now)
+        self.assertEqual(len(garmin.asked), g.DAYS_PER_ROUND)
+        self.assertEqual(inbox.days[0]["2026-12-31"], {"active": 117, "until": datetime(2027, 1, 1).timestamp() * 1000, "trained": 19, "steps": 7803})
+        self.assertEqual(sorted(inbox.days[0]), ["2026-12-31", "2027-01-01"])
+        play(inbox, garmin, ledger, now + 120)  # too soon
+        self.assertEqual(len(garmin.asked), g.DAYS_PER_ROUND)
+        garmin.asked.clear()
+        play(inbox, garmin, ledger, now + 900)
+        self.assertIn("2027-01-01", garmin.asked)
+        self.assertNotIn("2026-12-31", garmin.asked)
+        self.assertEqual(len(inbox.days), 1)  # nothing new, nothing sent
+        garmin.summaries["2027-01-01"] = {"activeKilocalories": 80.0, "wellnessEndTimeGmt": end(1, 14)}
+        play(inbox, garmin, ledger, now + 1800)
+        self.assertEqual(inbox.days[1]["2027-01-01"]["active"], 80)
+        for n in range(3, 16):
+            play(inbox, garmin, ledger, now + 900 * n)
+        garmin.asked.clear()
+        play(inbox, garmin, ledger, now + 900 * 16)
+        self.assertEqual(len(garmin.asked), 7)  # today and the recent days without data
+
+    def test_garmin_is_left_alone_between_looks(self):
         def boom():
             raise AssertionError("contacted Garmin")
 
-        play(FakeInbox(), boom)
+        play(FakeInbox(), boom, {"_days": {"looked": START + 1400}})
 
 
 if __name__ == "__main__":

@@ -296,22 +296,12 @@ input {
   flex-direction: column;
   gap: var(--space-2);
 }
-.home-top {
-  display: flex;
-  justify-content: flex-end;
-  margin: calc(-1 * var(--space-4)) 0 var(--space-2);
-}
 .streak {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 20px;
   color: var(--plate-green);
-}
-.home-links {
-  display: flex;
-  gap: var(--space-2);
-  margin-right: calc(-1 * var(--space-2));
 }
 
 /* Player */
@@ -1061,6 +1051,24 @@ input {
   letter-spacing: 0;
   margin-left: 3px;
 }
+.cal-today {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 6px 0 0;
+}
+.cal-today dt {
+  font-size: 13px;
+  font-weight: 700;
+}
+.cal-today dd {
+  margin: 2px 0 0;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
 .dash-note {
   margin: 6px 0 0;
   font-size: 12px;
@@ -1332,4 +1340,177 @@ input {
   color: var(--plate-yellow-ink);
   font-size: 13px;
   font-weight: 800;
+}
+
+/* Weight card on the dashboard */
+.weight-graph {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-2);
+  touch-action: pan-y;
+}
+.weight-graph text {
+  fill: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 700;
+}
+.weight-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.weight-cross {
+  stroke: var(--hatch);
+  stroke-width: 1;
+}
+.weight-line {
+  fill: none;
+  stroke: var(--bar-fill);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.weight-dot {
+  fill: var(--bar-fill);
+}
+.weight-dot.picked {
+  fill: var(--pineapple);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.weight-readout {
+  text-align: center;
+}
+.weight-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.weight-form label {
+  display: grid;
+  gap: var(--space-1);
+  font-size: 13px;
+  font-weight: 700;
+}
+.weight-form input {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: 1px solid var(--surface-line);
+  background: var(--field-bg);
+  font-size: 16px;
+  font-weight: 700;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.weight-form .primary-button {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.weight-form .message,
+.weight-form .weight-remove {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.weight-form .weight-remove {
+  justify-self: start;
+  padding-left: 0;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Sections: a bar at the bottom, one tap to each */
+.with-tabs {
+  --tab-bar: calc(60px + env(safe-area-inset-bottom));
+}
+.with-tabs > .screen {
+  padding-bottom: calc(var(--tab-bar) + var(--space-4));
+}
+.tab-bar {
+  position: fixed;
+  z-index: 2;
+  inset: auto 0 0;
+  height: var(--tab-bar);
+  padding: 0 max(env(safe-area-inset-left), calc(50vw - 280px)) env(safe-area-inset-bottom);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: var(--denim-night);
+}
+.tab-bar button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-night-soft);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.tab-bar button:focus-visible {
+  outline-offset: -4px;
+}
+.tab-bar svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tab-bar [aria-current='page'] {
+  color: var(--pineapple);
+}
+.with-tabs .home-foot {
+  bottom: var(--tab-bar);
+  margin-bottom: calc(-1 * var(--space-4));
+  padding-bottom: var(--space-3);
+}
+
+/* Today's workout, first on the Dashboard */
+.today-card {
+  padding: var(--space-4);
+  margin-bottom: 10px;
+}
+.today-card p {
+  margin: 0;
+}
+.today-card .today-title {
+  margin-top: 6px;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+.today-sub {
+  font-weight: 600;
+  color: var(--on-night-soft);
+}
+.today-card .primary-button {
+  margin-top: var(--space-4);
+  min-height: 56px;
+}
+.today-card .text-button {
+  display: block;
+  margin: var(--space-1) auto 0;
+  min-height: 44px;
+  color: var(--on-night);
+}
+.dash-period {
+  margin-top: var(--space-5);
+}
+.dash-period .dash-section {
+  margin: 0;
+}
+.food-top {
+  justify-content: flex-end;
 }

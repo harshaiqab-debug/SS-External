@@ -2,6 +2,7 @@
 # Sets up automatic workouts to Garmin on this Mac. Safe to run again: it updates
 # everything and keeps the setup code.
 #   ./setup.sh            install or update
+#   ./setup.sh update     only bring the helper and the inbox up to date
 #   ./setup.sh remove     stop the helper and delete what it stored on this Mac
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -18,6 +19,21 @@ if [ "${1:-}" = "remove" ]; then
   rm -f "$PLIST"
   rm -rf "$DEST"
   echo "Removed from this Mac. The inbox stays on Cloudflare: delete the Worker \"strength-inbox\" there."
+  exit 0
+fi
+
+if [ "${1:-}" = "update" ]; then
+  [ -f "$DEST/config.json" ] || { echo "The helper isn't set up on this Mac yet. Run setup.sh without \"update\"."; exit 1; }
+  cp inbox/worker.ts "$DEST/inbox/"
+  (
+    cd "$DEST/inbox"
+    export WRANGLER_SEND_METRICS=false
+    npx --yes wrangler@4.177.0 whoami 2>/dev/null | grep -q "Account ID" || npx --yes wrangler@4.177.0 login
+    npx --yes wrangler@4.177.0 deploy
+  )
+  cp helper/garmin_sync.py "$DEST/garmin_sync.py"
+  launchctl kickstart "$DOMAIN/$LABEL"
+  echo "The Garmin helper and inbox are up to date."
   exit 0
 fi
 

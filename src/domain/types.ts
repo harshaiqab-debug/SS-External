@@ -1,3 +1,5 @@
+import type { FoodState } from './food';
+
 export type DayType = 'push' | 'pull' | 'legs' | 'core';
 export type Equipment = 'bench-flat' | 'bench-incline' | 'dumbbells' | 'chair' | 'floor';
 /** slow = 3 s lowering */
@@ -86,9 +88,16 @@ export interface Workout {
   extended?: boolean;
 }
 
+/** one body weight a day */
+export interface WeighIn {
+  /** local YYYY-MM-DD */
+  date: string;
+  kg: number;
+}
+
 export interface Settings {
   voice: boolean;
-  /** body weight in kg, used only for calorie estimates */
+  /** body weight in kg for calorie estimates, until there is a weigh-in */
   weightKg?: number;
 }
 
@@ -102,4 +111,8 @@ export interface AppState {
   installHintDismissed: boolean;
   /** date of the last session we already eased progress for after a long gap */
   gapEasedAfter?: string;
+  /** daily weigh-ins, oldest first, one per day */
+  weights?: WeighIn[];
+  /** the Food section: meals, and what the daily targets are worked out from */
+  food?: FoodState;
 }

@@ -1,0 +1,190 @@
+.food-day p {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: 15px;
+}
+.food-day .food-meter + p,
+.food-day .food-burned + p {
+  margin-top: var(--space-3);
+}
+.food-burned {
+  display: block;
+  margin-top: 6px;
+}
+.food-meter {
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+.food-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--pineapple);
+}
+.food-setup {
+  margin: var(--space-3) 0 0;
+}
+.food-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
+}
+.food-add .primary-button {
+  text-decoration: none;
+}
+.food-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+  width: 100%;
+  margin-top: var(--space-3);
+  align-items: start;
+}
+.food-form .wide {
+  grid-column: 1 / -1;
+}
+.food-form label {
+  display: grid;
+  gap: var(--space-1);
+  font-size: 14px;
+  font-weight: 700;
+}
+.food-form .primary-button {
+  width: auto;
+}
+.food-form input,
+.food-form select,
+.field textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: 1px solid var(--surface-line);
+  background: var(--field-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+}
+.field textarea {
+  padding: 10px;
+  font-weight: 500;
+  resize: vertical;
+}
+.field textarea::placeholder,
+.food-form input::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+.food-form .message,
+.food-form .message.error {
+  margin: 0;
+}
+.meals,
+.meal-body ul,
+.micros {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.meals {
+  display: grid;
+  gap: var(--space-2);
+}
+.meal {
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--surface-line);
+}
+.meal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.meal-head small,
+.meal-body small {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.meal-kcal {
+  flex: none;
+  font-size: 22px;
+  font-weight: 800;
+}
+.meal-kcal small {
+  display: inline;
+}
+.meal-body {
+  padding: 0 var(--space-4) var(--space-4);
+}
+.meal-body li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+.meal-body .actions-row {
+  margin-top: var(--space-2);
+}
+.portion {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.portion .round-button {
+  width: 44px;
+  height: 44px;
+}
+.portion > span {
+  min-width: 36px;
+  text-align: center;
+}
+.food-bars text {
+  fill: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+.food-target {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+.micros li {
+  display: grid;
+  grid-template-columns: 1fr auto 52px;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 40px;
+  font-size: 15px;
+}
+.micros li > span:first-child {
+  font-weight: 700;
+}
+.micros strong {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+}

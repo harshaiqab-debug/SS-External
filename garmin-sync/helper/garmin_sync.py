@@ -3,6 +3,7 @@
 Runs on the Mac every few minutes (see ../setup.sh). For each workout it finds the
 strength session the watch recorded and fills in the exercises, reps and weights.
 If the watch recorded nothing within three hours, it uploads the workout as a new session.
+It also sends the app the calories and steps the watch counted per day.
 
 The Garmin sign-in lives only in this folder, in tokens/. It is separate from any other
 Garmin tool on the Mac, because two programs sharing one sign-in log each other out.
@@ -31,14 +32,20 @@ TWICE_CHECK_S = 3 * 24 * 3600
 LEDGER_KEEP_S = 90 * 24 * 3600
 MIN_OVERLAP = 0.5
 MIN_REST_S = 10
+DAYS_EVERY_S = 4 * 60  # every round: the Mac starts one every 5 minutes
+DAYS_BACK = 42
+DAYS_PER_ROUND = 10
 
 
 # ---------- matching and sets (no network) ----------
 
 
+def utc(text: str) -> float:
+    return datetime.strptime(text[:19].replace("T", " "), "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc).timestamp()
+
+
 def activity_span(activity: dict) -> tuple[float, float]:
-    start = datetime.strptime(activity["startTimeGMT"][:19].replace("T", " "), "%Y-%m-%d %H:%M:%S")
-    begin = start.replace(tzinfo=timezone.utc).timestamp()
+    begin = utc(activity["startTimeGMT"])
     return begin, begin + float(activity.get("duration") or 0)
 
 
@@ -184,6 +191,49 @@ class Round:
                 day = datetime.fromtimestamp(e["workout"]["startedAt"] / 1000).strftime("%B %-d")
                 self.notify(f"Your {day} workout is in Garmin twice: your watch synced late. Delete the one you don't want.")
 
+    def detail(self, day: str, summary: dict) -> dict:
+        """Steps, and how much of the day's active calories came from recorded workouts."""
+        trained = 0.0
+        if summary.get("includesActivityData"):
+            # an activity's calories include what the body would have used at rest
+            total = sum(a.get("calories") or 0 for a in self.garmin.get_activities_by_date(day, day))
+            trained = max(0.0, total - (summary.get("restingCaloriesFromActivity") or 0))
+        return {"trained": round(trained), "steps": summary.get("totalSteps") or 0}
+
+    def days(self) -> None:
+        """Send the calories burned by moving, per day. Older days are collected a few at a time."""
+        seen = self.ledger.get("_days", {})
+        if self.now - seen.get("looked", 0) < DAYS_EVERY_S:
+            return
+        self.record("_days", looked=self.now)
+        today = datetime.fromtimestamp(self.now).date()
+        dates = [today - timedelta(days=n) for n in range(DAYS_BACK)]
+        days = {d.isoformat(): seen["days"][d.isoformat()] for d in dates if d.isoformat() in seen.get("days", {})}
+
+        def finished(d) -> bool:
+            # a watch that wasn't synced can still send the last days later
+            end = datetime.combine(d + timedelta(days=1), datetime.min.time()).timestamp()
+            return d.isoformat() in days and (days[d.isoformat()]["until"] >= end or (today - d).days > 7)
+
+        for d in [d for d in dates if not finished(d)][:DAYS_PER_ROUND]:
+            s = self.garmin.get_user_summary(d.isoformat()) or {}
+            active, until = s.get("activeKilocalories"), s.get("wellnessEndTimeGmt")
+            if active is not None and until:
+                days[d.isoformat()] = {"active": round(active), "until": utc(until), **self.detail(d.isoformat(), s)}
+            elif (today - d).days > 7:
+                days[d.isoformat()] = {"active": None, "until": 0}  # no watch that day: don't ask again
+        self.record("_days", days=days)
+        known = {d: v for d, v in days.items() if v["active"] is not None}
+        if known != seen.get("sent"):
+            self.inbox.put_days({d: {**v, "until": round(v["until"] * 1000)} for d, v in known.items()})
+            self.record("_days", sent=known)
+
+    def ask_signin(self, err: Exception) -> None:
+        print(f"sign-in needed: {err}", file=sys.stderr)
+        if self.now - self.ledger.get("_signin", {}).get("at", 0) > 24 * 3600:
+            self.record("_signin", at=self.now)
+            self.notify("Garmin needs you to sign in again. Run setup.sh signin on this Mac.")
+
     def run(self) -> int:
         """0 when all went well."""
         from garminconnect import GarminConnectAuthenticationError
@@ -200,13 +250,10 @@ class Round:
                     continue
                 self.handle(workout)
             except GarminConnectAuthenticationError as err:
-                print(f"sign-in needed: {err}", file=sys.stderr)
                 for w in workouts:
                     if not self.ledger.get(w["id"], {}).get("done"):
                         self.tell(w["id"], "waiting", "signin")
-                if self.now - self.ledger.get("_signin", {}).get("at", 0) > 24 * 3600:
-                    self.record("_signin", at=self.now)
-                    self.notify("Garmin needs you to sign in again. Run setup.sh signin on this Mac.")
+                self.ask_signin(err)
                 return 1
             except Exception as err:  # one bad workout must not block the others
                 print(f"{wid}: {type(err).__name__}: {err}", file=sys.stderr)
@@ -214,6 +261,14 @@ class Round:
                 if not self.ledger.get(wid, {}).get("done"):
                     self.tell(wid, "waiting", "garmin")
         self.check_twice()
+        try:
+            self.days()
+        except GarminConnectAuthenticationError as err:
+            self.ask_signin(err)
+            return 1
+        except Exception as err:
+            print(f"days: {type(err).__name__}: {err}", file=sys.stderr)
+            failed = 1
         return failed
 
 
@@ -243,6 +298,10 @@ class Inbox:
 
     def put_status(self, wid: str, state: str, note: str | None) -> None:
         r = self.http.put(f"{self.url}/status/{wid}", json={"state": state, "note": note}, timeout=30)
+        r.raise_for_status()
+
+    def put_days(self, days: dict) -> None:
+        r = self.http.put(f"{self.url}/days", json={"days": days}, timeout=30)
         r.raise_for_status()
 
 

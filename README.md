@@ -27,7 +27,7 @@ harder as you get stronger.
 
 ## Exercise evaluation (beta)
 
-Open **Exercise evaluation** at the bottom of Home, pick an exercise, and choose or
+Open **Exercise evaluation** at the bottom of **Workout**, pick an exercise, and choose or
 film a clip from the side. It finds each rep, scores it out of 100 and shows
 what to fix, with the coaching drawn on your own video. It covers the push-up,
 bent-over row, goblet squat, dumbbell Romanian deadlift and plank.
@@ -56,6 +56,27 @@ the workout as a new session. **Export to Garmin** still works as a backup.
   `garminconnect` library and can stop working when Garmin changes something.
 - Helper tests: `python -m unittest discover garmin-sync/helper` (needs
   `pip install garminconnect`).
+
+## Food
+
+The **Food** section shows calories and protein for the day against a target,
+and vitamins and minerals for the week. Meals come from a chat with Claude:
+say what you ate or send a photo, and Claude saves its estimate through a
+private connector (a small Cloudflare Worker). The app collects it from there.
+Meals can also be typed in and corrected in the app.
+
+- Set up or update on the Mac: `food-sync/setup.sh`. It walks through adding the
+  connector to Claude, then gives a code to paste into **Food → Food setup**.
+  `setup.sh newcode` replaces the code; the connector then has to be added again.
+- The connector's address and the code open the food log, so treat them like a
+  password. They are stored in `~/Library/Application Support/strength-food` on
+  the Mac, and never in this repository.
+- Calories burned by moving come on top of the target: what the watch counted
+  (sent by the Garmin helper about every 5 minutes while the Mac is awake), plus
+  workouts from the app that the watch hasn't sent yet.
+- After changes here or in `garmin-sync`: `food-sync/setup.sh update` and
+  `garmin-sync/setup.sh update`.
+- All nutrition numbers are estimates. Targets are for adults only.
 
 ## Develop
 
