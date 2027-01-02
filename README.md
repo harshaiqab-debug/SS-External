@@ -44,8 +44,14 @@ bent-over row, goblet squat, dumbbell Romanian deadlift and plank.
 
 After a workout the app sends it to a private inbox (a small Cloudflare Worker),
 and a helper on the Mac fills the exercises into the strength session the watch
-recorded. If the watch recorded nothing within three hours, the helper uploads
-the workout as a new session. **Export to Garmin** still works as a backup.
+recorded. If the watch has synced and recorded no session, the helper uploads the
+workout as a new one, with the watch's all-day heart rate (one value every 2
+minutes). Without any sign of the watch, it does so after three hours.
+**Export to Garmin** still works as a backup.
+
+To get the exact exercises into Strava too, wear the watch but don't start a
+strength session on it: Garmin passes a session from the watch to Strava at once,
+with the watch's guesses, and never sends corrections.
 
 - Set up or update on the Mac: `garmin-sync/setup.sh`, then paste the code it
   shows into **Settings → Garmin** in the app. `setup.sh signin` signs in to

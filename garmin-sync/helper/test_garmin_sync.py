@@ -1,8 +1,10 @@
 """python -m unittest discover garmin-sync/helper   (needs garminconnect installed)"""
 
 import base64
+import struct
 import unittest
 from datetime import datetime, timezone
+from pathlib import Path
 from types import SimpleNamespace
 
 from garminconnect import GarminConnectAuthenticationError, GarminConnectConnectionError
@@ -18,6 +20,9 @@ WORKOUT = {
 }
 WATCH = {"activityId": 7, "activityType": {"typeKey": "strength_training"}, "startTimeGMT": "2026-12-31 11:21:52", "duration": 750.34}
 GUESS = [{"setType": "ACTIVE", "exercises": [{"category": "UNKNOWN", "probability": 99.6}]}]
+
+
+APP_FIT = (Path(__file__).parent / "test_workout.fit").read_bytes()  # written by the app's src/domain/fit.ts
 
 
 def http_error(status):
@@ -48,9 +53,14 @@ class FakeGarmin:
         self.activities, self.sets, self.errors = list(activities), sets, list(errors)
         self.written, self.uploads = [], 0
         self.asked, self.summaries = [], {}
+        self.beats = []  # (time, beats)
 
     def get_activities_by_date(self, *_):
         return self.activities
+
+    def get_heart_rates(self, date):
+        day = lambda t: datetime.fromtimestamp(t).strftime("%Y-%m-%d")
+        return {"heartRateValues": [[t * 1000, bpm] for t, bpm in self.beats if day(t) == date] or None}
 
     def get_user_summary(self, date):
         self.asked.append(date)
@@ -64,8 +74,9 @@ class FakeGarmin:
             raise self.errors.pop(0)
         self.written.append((aid, payload["exerciseSets"]))
 
-    def upload_activity(self, _):
+    def upload_activity(self, path):
         self.uploads += 1
+        self.file = Path(path).read_bytes()
         if self.errors:
             raise self.errors.pop(0)
 
@@ -127,6 +138,38 @@ class Tests(unittest.TestCase):
             play(inbox, garmin, ledger, after + hours * 3600, notes)
         self.assertEqual(len(notes), 1)
         self.assertIn("twice", notes[0])
+
+    def test_uploads_soon_after_a_sync_without_a_session(self):
+        end = START + 1354
+        inbox, garmin = FakeInbox({**WORKOUT, "fit": base64.b64encode(APP_FIT).decode()}), FakeGarmin()
+        garmin.beats = [(START + 60, 90), (START + 180, 110)]
+        ledger = play(inbox, garmin, now=end + 60)
+        self.assertEqual(garmin.uploads, 0)  # the watch hasn't synced since the workout
+        garmin.beats += [(START + 300, None), (end + 120, 70)]
+        play(inbox, garmin, ledger, end + 360)
+        self.assertEqual(garmin.uploads, 0)  # its session may still be on the way
+        play(inbox, garmin, ledger, end + 660)
+        self.assertEqual((garmin.uploads, inbox.told[-1]), (1, ("w1", "done", "uploaded")))
+        self.assertEqual(len(garmin.file) - len(APP_FIT), 12 + 2 * 6 + 2 * (6 + 2))  # definition, two values, averages
+        play(inbox, garmin, ledger, end + 960)
+        self.assertEqual(garmin.uploads, 1)
+
+    def test_a_session_from_the_watch_still_wins_after_a_sync(self):
+        inbox, garmin = FakeInbox(WORKOUT), FakeGarmin()
+        garmin.beats = [(START + 1400, 70)]
+        ledger = play(inbox, garmin, now=START + 1500)
+        garmin.activities = [WATCH]
+        play(inbox, garmin, ledger, START + 1800)
+        self.assertEqual((garmin.uploads, inbox.told[-1]), (0, ("w1", "done", "filled")))
+
+    def test_heart_rate_goes_into_the_file(self):
+        self.assertEqual(g.add_heart_rate(APP_FIT, [(START, 90)]), APP_FIT)
+        out = g.add_heart_rate(APP_FIT, [(1798899819 + 120 * n, 80 + n) for n in range(12)])
+        self.assertEqual(struct.unpack_from("<I", out, 4)[0], len(out) - out[0] - 2)
+        self.assertEqual(g.fit_crc(out), 0)
+        self.assertEqual(sum(out.count(bytes([0x0F]) + struct.pack("<IB", 1798899819 + 120 * n - g.FIT_EPOCH_S, 80 + n)) for n in range(12)), 12)
+        with self.assertRaises(ValueError):
+            g.add_heart_rate(APP_FIT[:14] + b"\xff" + APP_FIT[15:], [(START, 90), (START, 91)])
 
     def test_a_file_garmin_already_has_counts_as_uploaded(self):
         inbox, garmin = FakeInbox(WORKOUT), FakeGarmin(errors=[http_error(409)])
