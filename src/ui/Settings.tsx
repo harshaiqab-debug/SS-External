@@ -1,9 +1,21 @@
 import { useState, type ChangeEvent } from 'react';
 import { DEFAULT_WEIGHT_KG, isValidWeight } from '../domain/calories';
 import type { AppState } from '../domain/types';
+import type { DeviceStatus } from './useDeviceSync';
 import { exportState, importState } from '../storage/store';
 
+const DEVICE_TEXT: Record<DeviceStatus, string> = {
+  starting: 'Comparing with your other devices…',
+  same: 'Up to date.',
+  offline: 'No connection right now. It continues by itself.',
+  changed: 'Comparing with your other devices…',
+  code: 'Your inbox didn’t accept the setup code. Disconnect below, then paste it again.',
+  old: 'Your inbox needs an update first. On your Mac, run garmin-sync/setup.sh update.',
+  big: 'There is too much data for the inbox. Nothing is lost on this device.',
+};
+
 interface SettingsProps {
+  devices: { on: boolean; status: DeviceStatus; set: (on: boolean) => void };
   garmin: { connected: boolean; badCode: boolean; connect: (code: string) => boolean; disconnect: () => void };
   state: AppState;
   today: string;
@@ -20,7 +32,7 @@ function readFile(file: File): Promise<string> {
   });
 }
 
-export function Settings({ garmin, state, today, onChange }: SettingsProps) {
+export function Settings({ devices, garmin, state, today, onChange }: SettingsProps) {
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [weightText, setWeightText] = useState(state.settings.weightKg ? String(state.settings.weightKg) : '');
 
@@ -141,13 +153,26 @@ export function Settings({ garmin, state, today, onChange }: SettingsProps) {
       </section>
 
       <section className="setting">
-        <h2 className="setting-title">Garmin</h2>
+        <h2 className="setting-title">Garmin and your devices</h2>
         {garmin.connected && !garmin.badCode ? (
           <>
             <p className="muted">Finished workouts go to Garmin by themselves, through your Mac.</p>
+            <label className="toggle">
+              <input type="checkbox" checked={devices.on} onChange={(e) => devices.set(e.target.checked)} />
+              <span>
+                <strong>Same data on all my devices</strong>
+                <br />
+                <span className="muted">
+                  {devices.on
+                    ? 'Keeps a copy of your workouts, weight and food in your private inbox. '
+                    : 'Off: changes here stay on this device, and changes elsewhere don’t arrive.'}
+                  {devices.on && <span role="status">{DEVICE_TEXT[devices.status]}</span>}
+                </span>
+              </span>
+            </label>
             <div className="actions-row">
               <button className="secondary-button" onClick={garmin.disconnect}>
-                Stop sending
+                Disconnect
               </button>
             </div>
           </>
@@ -174,7 +199,7 @@ export function Settings({ garmin, state, today, onChange }: SettingsProps) {
                   That isn’t a full setup code. Copy it again from your Mac.
                 </span>
               )}
-              <span className="muted">Paste the code your Mac showed to send finished workouts to Garmin by themselves.</span>
+              <span className="muted">Paste the code from your Mac. This device then shows the same workouts, weight and food as your others, and finished workouts go to Garmin by themselves.</span>
             </label>
             <div className="actions-row">
               <button className="secondary-button" onClick={connect}>
@@ -188,7 +213,9 @@ export function Settings({ garmin, state, today, onChange }: SettingsProps) {
       <section className="setting">
         <h2 className="setting-title">Backup</h2>
         <p className="muted">
-          Your workouts, weigh-ins and meals are stored only on this phone. iPhone can clear website data, so export a backup now and then.
+          {garmin.connected && devices.on && devices.status === 'same'
+            ? 'Your workouts, weigh-ins and meals are stored on this device and in your private inbox. A backup file is an extra copy.'
+            : 'Your workouts, weigh-ins and meals are stored only on this device. The browser can clear them, so export a backup now and then.'}
         </p>
         <div className="actions-row">
           <button className="secondary-button" onClick={doExport}>

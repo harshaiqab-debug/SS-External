@@ -2,7 +2,7 @@ import { isValidWeight } from '../domain/calories';
 import { LADDERS } from '../domain/library';
 import { sanitizeFood } from '../domain/food';
 import { sanitizeWeights } from '../domain/weight';
-import type { AppState, DayType, ProgressState, SessionLog } from '../domain/types';
+import type { AppState, DayType, ProgressState, SessionLog, SyncMarks } from '../domain/types';
 
 export const STORAGE_KEY = 'tms.state.v1';
 
@@ -15,7 +15,7 @@ type Parsed = { ok: true; state: AppState } | { ok: false; error: string };
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const DAY_TYPES: DayType[] = ['push', 'pull', 'legs', 'core'];
 
-function isSessionLog(x: unknown): x is SessionLog {
+export function isSessionLog(x: unknown): x is SessionLog {
   return (
     isObj(x) &&
     typeof x.date === 'string' &&
@@ -40,7 +40,18 @@ function sanitizeProgress(raw: Record<string, unknown>): ProgressState {
   return out;
 }
 
-function validate(raw: unknown): Parsed {
+function sanitizeSync(raw: unknown): SyncMarks | undefined {
+  if (!isObj(raw) || !isObj(raw.marks) || !isObj(raw.gone)) return undefined;
+  const time = (x: unknown) => typeof x === 'number' && Number.isFinite(x);
+  return {
+    marks: Object.fromEntries(
+      Object.entries(raw.marks).filter(([, m]) => Array.isArray(m) && time(m[0]) && typeof m[1] === 'string'),
+    ) as SyncMarks['marks'],
+    gone: Object.fromEntries(Object.entries(raw.gone).filter(([, t]) => time(t))) as SyncMarks['gone'],
+  };
+}
+
+export function validate(raw: unknown): Parsed {
   if (!isObj(raw)) return { ok: false, error: 'This file is not a 10-Minute Strength backup.' };
   if (raw.version !== 1) return { ok: false, error: 'This backup is from an unsupported version.' };
   if (!Array.isArray(raw.history) || !isObj(raw.progress)) return { ok: false, error: 'This backup is missing workout data.' };
@@ -48,6 +59,7 @@ function validate(raw: unknown): Parsed {
   const d = defaultState();
   const weights = sanitizeWeights(raw.weights);
   const food = sanitizeFood(raw.food);
+  const sync = sanitizeSync(raw.sync);
   return {
     ok: true,
     state: {
@@ -65,6 +77,7 @@ function validate(raw: unknown): Parsed {
       ...(typeof raw.gapEasedAfter === 'string' ? { gapEasedAfter: raw.gapEasedAfter } : {}),
       ...(weights.length ? { weights } : {}),
       ...(food ? { food } : {}),
+      ...(sync ? { sync } : {}),
     },
   };
 }
@@ -89,12 +102,15 @@ export function saveState(s: AppState, storage: Storage = localStorage): void {
 }
 
 export function exportState(s: AppState): string {
-  return JSON.stringify(s, null, 2);
+  return JSON.stringify({ ...s, sync: undefined }, null, 2);
 }
 
 export function importState(json: string): Parsed {
   try {
-    return validate(JSON.parse(json));
+    // a backup counts as old data when it meets the other devices' copy
+    const r = validate(JSON.parse(json));
+    if (r.ok) delete r.state.sync;
+    return r;
   } catch {
     return { ok: false, error: 'This file could not be read as a backup.' };
   }

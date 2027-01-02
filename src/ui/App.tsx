@@ -2,6 +2,7 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useM
 import { generateWorkout } from '../domain/generator';
 import { burnedOn, isTracked, type WatchDays } from '../domain/burned';
 import { estimateKcal } from '../domain/calories';
+import { markGone, withMeals } from '../domain/devices';
 import { addDays } from '../domain/stats';
 import { encodeWorkoutFit, fitFileName } from '../domain/fit';
 import { shareOrDownload } from '../platform/share';
@@ -30,6 +31,7 @@ import { Player } from './Player';
 import { Settings } from './Settings';
 import { TabBar, type Tab } from './TabBar';
 import { TodayCard } from './TodayCard';
+import { useDeviceSync } from './useDeviceSync';
 import { useGarminSync } from './useGarminSync';
 import { WorkoutTab } from './WorkoutTab';
 import './styles.css';
@@ -111,7 +113,8 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
 
   useEffect(() => saveState(state, storage), [state, storage]);
   const weightKg = currentWeight(state.weights, state.settings.weightKg);
-  const garmin = useGarminSync(storage, state.history, weightKg, screen.name === 'player');
+  const [cantJoin, setCantJoin] = useState(false);
+  const garmin = useGarminSync(storage, state.history, weightKg, screen.name === 'player', !state.sync && !cantJoin);
 
   const meals = state.food?.meals ?? NO_MEALS;
   const foodProfile = state.food?.profile ?? {};
@@ -129,7 +132,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
     [today, burned],
   );
   const setMeals = (change: (m: Meal[]) => Meal[]) =>
-    setState((s) => ({ ...s, food: { profile: s.food?.profile ?? {}, meals: change(s.food?.meals ?? []) } }));
+    setState((s) => withMeals(s, change, Date.now()));
   const foodSync = useFoodSync(
     storage,
     meals,
@@ -137,6 +140,16 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
     setMeals,
     screen.name === 'food' || screen.name === 'dashboard' || screen.name === 'overall',
   );
+  const deviceStatus = useDeviceSync({
+    inbox: garmin.link && !garmin.link.alone ? garmin.link : null,
+    state,
+    setState,
+    paused: screen.name === 'player' || screen.name === 'done',
+    keepDeletedMeals: foodSync.connected,
+    onWorkouts: (m) => garmin.sentElsewhere(m.state.history, m.workouts),
+    onMeals: (m) => m.meals.forEach(foodSync.changed),
+  });
+  useEffect(() => setCantJoin(deviceStatus === 'old' || deviceStatus === 'code'), [deviceStatus]);
   const saveMeal = (m: Omit<Meal, 'updatedAt'>) => {
     const before = meals.find((x) => x.id === m.id);
     const meal: Meal = { ...m, updatedAt: Math.max(Date.now(), (before?.updatedAt ?? 0) + 1) };
@@ -364,7 +377,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           burned={burned}
           targetKcal={foodTargets.kcal}
           onSaveWeight={(w) => setState((s) => ({ ...s, weights: setWeighIn(s.weights ?? [], w) }))}
-          onRemoveWeight={(date) => setState((s) => ({ ...s, weights: removeWeighIn(s.weights ?? [], date) }))}
+          onRemoveWeight={(date) => setState((s) => markGone({ ...s, weights: removeWeighIn(s.weights ?? [], date) }, `w:${date}`, Date.now()))}
           garminStatus={garmin.textFor}
           onExport={exportLog}
         />,
@@ -389,8 +402,10 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           onChange={(next) => {
             // a backup was imported
             if (next.food !== state.food) foodSync.restart(next.food?.meals ?? []);
-            setState(next);
+            const cleared = next.sync && state.settings.weightKg !== undefined && next.settings.weightKg === undefined;
+            setState(cleared ? markGone(next, 'kg', Date.now()) : next);
           }}
+          devices={{ on: !garmin.link?.alone, status: deviceStatus, set: (on) => garmin.setAlone(!on) }}
           garmin={{ connected: garmin.connected, badCode: garmin.badCode, connect: (t) => garmin.connect(t, now()), disconnect: garmin.disconnect }}
         />,
       );
