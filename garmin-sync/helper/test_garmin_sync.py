@@ -259,6 +259,23 @@ class Tests(unittest.TestCase):
 
         play(FakeInbox(), boom, {"_days": {"looked": START + 1400}, "_health": NO_HEALTH(START + 1400)})
 
+    def test_asks_garmin_right_away_while_the_app_is_open(self):
+        now = [datetime(2027, 1, 2, 12).timestamp()]
+        opened = now[0] + 100
+        inbox, garmin = FakeInbox(), FakeGarmin()
+        inbox.wanted = lambda: now[0] - opened if now[0] >= opened else None
+        garmin.summaries["2027-01-02"] = {"activeKilocalories": 95, "wellnessEndTimeGmt": "2027-01-02T10:00:00.0", "totalSteps": 7280}
+        old = {"2027-01-01": {"active": 80, "until": 1, "trained": 0, "steps": 1}}
+        r = g.Round(inbox, lambda: garmin, {"_days": {"days": old, "sent": old}}, now[0])
+        r.stand_by(lambda: now[0], lambda s: now.__setitem__(0, now[0] + s))
+        self.assertEqual(garmin.asked, ["2027-01-02"])  # opened once: asked once
+        self.assertEqual({d: v["steps"] for d, v in inbox.days[0].items()}, {"2027-01-01": 1, "2027-01-02": 7280})
+        # stays open: once a minute, and nothing is sent while nothing changes
+        inbox.wanted = lambda: 0
+        r.now = now[0]
+        r.stand_by(lambda: now[0], lambda s: now.__setitem__(0, now[0] + s))
+        self.assertEqual((len(garmin.asked), len(inbox.days)), (5, 1))
+
     def test_sends_health_numbers_a_few_days_at_a_time(self):
         now = datetime(2027, 1, 1, 14, 0).timestamp()
         garmin, inbox = FakeGarmin(), FakeInbox()

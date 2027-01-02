@@ -12,6 +12,17 @@ LABEL="local.strength-garmin"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 DOMAIN="gui/$(id -u)"
 
+# copies the inbox, keeping the id of the storage that the first deploy created
+copy_inbox() {
+  local id=""
+  if [ -f "$DEST/inbox/wrangler.jsonc" ]; then
+    id="$(grep -Eo '"id": *"[0-9a-f]{32}"' "$DEST/inbox/wrangler.jsonc" | head -1 || true)"
+  fi
+  cp inbox/worker.ts "$DEST/inbox/"
+  sed "s/\"binding\": \"INBOX\"/&${id:+, $id}/" inbox/wrangler.jsonc > "$DEST/inbox/wrangler.new"
+  mv "$DEST/inbox/wrangler.new" "$DEST/inbox/wrangler.jsonc"
+}
+
 stop_helper() { launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true; }
 
 if [ "${1:-}" = "remove" ]; then
@@ -24,7 +35,7 @@ fi
 
 if [ "${1:-}" = "update" ]; then
   [ -f "$DEST/config.json" ] || { echo "The helper isn't set up on this Mac yet. Run setup.sh without \"update\"."; exit 1; }
-  cp inbox/worker.ts "$DEST/inbox/"
+  copy_inbox
   (
     cd "$DEST/inbox"
     export WRANGLER_SEND_METRICS=false
@@ -32,7 +43,7 @@ if [ "${1:-}" = "update" ]; then
     npx --yes wrangler@4.177.0 deploy
   )
   cp helper/garmin_sync.py "$DEST/garmin_sync.py"
-  launchctl kickstart "$DOMAIN/$LABEL"
+  launchctl kickstart -k "$DOMAIN/$LABEL"
   echo "The Garmin helper and inbox are up to date."
   exit 0
 fi
@@ -59,9 +70,7 @@ fi
 cp helper/garmin_sync.py "$DEST/garmin_sync.py"
 
 echo "2/4  Setting up your private inbox on Cloudflare (a browser window may open: choose Allow)"
-cp inbox/worker.ts "$DEST/inbox/"
-# keep the copy that already knows its storage
-[ -f "$DEST/inbox/wrangler.jsonc" ] || cp inbox/wrangler.jsonc "$DEST/inbox/"
+copy_inbox
 CODE=""
 if [ -f "$DEST/config.json" ]; then
   CODE="$("$DEST/venv/bin/python" -c 'import json,sys; print(json.load(open(sys.argv[1]))["code"])' "$DEST/config.json")"

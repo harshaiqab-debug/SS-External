@@ -2,7 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SessionLog } from '../domain/types';
 import { hasPending, loadLink, readWatchDays, readWatchHealth, parseSetupCode, saveLink, syncOnce, syncText, type GarminLink } from '../platform/garminSync';
 
-const POLL_MS = 60_000;
+/** while the app is open; each look also tells the Mac to ask Garmin for today */
+const POLL_MS = 30_000;
+/** right after opening, the Mac's answer takes some seconds */
+const QUICK_MS = 5_000;
+const QUICK_FOR_MS = 45_000;
 /** these numbers change once a day */
 const HEALTH_EVERY_MS = 15 * 60_000;
 const NO_DAYS = {};
@@ -44,10 +48,24 @@ export function useGarminSync(storage: Storage, history: SessionLog[], weightKg:
 
   useEffect(() => void sync(), [sync, history, paused, link?.code]);
   useEffect(() => {
-    const wake = () => document.visibilityState !== 'hidden' && void sync();
+    let shownAt = Date.now();
+    let lookedAt = shownAt;
+    const look = () => {
+      lookedAt = Date.now();
+      void sync();
+    };
+    const wake = () => {
+      if (document.visibilityState === 'hidden') return;
+      shownAt = Date.now();
+      look();
+    };
+    const tick = () => {
+      const now = Date.now();
+      if (document.visibilityState !== 'hidden' && (now - shownAt < QUICK_FOR_MS || now - lookedAt >= POLL_MS)) look();
+    };
     window.addEventListener('online', wake);
     document.addEventListener('visibilitychange', wake);
-    const timer = setInterval(wake, POLL_MS);
+    const timer = setInterval(tick, QUICK_MS);
     return () => {
       window.removeEventListener('online', wake);
       document.removeEventListener('visibilitychange', wake);
