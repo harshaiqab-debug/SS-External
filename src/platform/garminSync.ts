@@ -26,6 +26,8 @@ export interface GarminLink {
   health?: WatchHealth;
   /** the inbox refused the code */
   badCode?: boolean;
+  /** this device doesn't share its data with the others */
+  alone?: boolean;
 }
 
 /** The one line pasted into Settings: https://<inbox address>/#<secret> */
@@ -55,6 +57,12 @@ export function saveLink(link: GarminLink | null, storage: Storage): void {
   } catch {
     // storage full or unavailable; this session still works
   }
+}
+
+/** Workouts another device recorded: that device sends them, this one only asks how they are doing. */
+export function markSentElsewhere(link: GarminLink, history: SessionLog[], ids: string[]): GarminLink {
+  const theirs = history.filter((h) => ids.includes(h.id) && h.startedAt >= link.since && !link.items[h.id]);
+  return theirs.length ? { ...link, items: { ...link.items, ...Object.fromEntries(theirs.map((h) => [h.id, { state: 'sent' as const }])) } } : link;
 }
 
 const finished = (i?: SyncItem) => i?.state === 'done' || i?.state === 'failed';

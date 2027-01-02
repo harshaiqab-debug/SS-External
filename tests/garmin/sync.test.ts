@@ -101,3 +101,15 @@ test('health numbers reach the app; impossible ones are dropped and older ones k
   expect((await mac('PUT', '/health', { health: 3 })).status).toBe(400);
   expect(await (await mac('GET', '/days')).json()).toEqual({ days: {} });
 });
+
+test('the copy of the app data: read, write, and no blind overwrite', async () => {
+  const { mac } = inbox();
+  const json = async (r: Response) => (await r.json()) as { v: string; units?: unknown };
+  expect(await json(await mac('GET', '/state'))).toEqual({ v: '', units: {} });
+  const { v } = await json(await mac('PUT', '/state?base=', { a: { t: 1 } }));
+  expect(await json(await mac('GET', '/state'))).toEqual({ v, units: { a: { t: 1 } } });
+  expect(await json(await mac('GET', `/state?have=${v}`))).toEqual({ v });
+  expect((await mac('PUT', '/state?base=', { b: { t: 1 } })).status).toBe(409);
+  expect((await mac('PUT', `/state?base=${v}`, [1])).status).toBe(400);
+  expect((await mac('GET', '/state', undefined, 'nope')).status).toBe(401);
+});

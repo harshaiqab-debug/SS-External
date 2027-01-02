@@ -470,6 +470,7 @@ test('with Garmin connected, a finished workout is sent by itself and shows its 
   const sent: string[] = [];
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === 'PUT') sent.push(url);
+    if (url.includes('/state')) return { ok: false, status: 404 }; // keeping devices the same: see devices.test.tsx
     return { ok: true, status: 200, json: async () => ({ status: {} }) };
   }));
   try {
@@ -481,7 +482,7 @@ test('with Garmin connected, a finished workout is sent by itself and shows its 
     await user.clear(screen.getByLabelText(/setup code/i));
     await user.type(screen.getByLabelText(/setup code/i), `https://inbox.example.workers.dev/#${'a'.repeat(48)}`);
     await user.click(screen.getByRole('button', { name: /^connect$/i }));
-    expect(screen.getByRole('button', { name: /stop sending/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^disconnect$/i })).toBeInTheDocument();
     await goTo('Dashboard');
     await user.click(start());
     await user.click(screen.getByRole('button', { name: /skip warm-up/i }));

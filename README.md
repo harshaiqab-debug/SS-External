@@ -21,7 +21,7 @@ harder as you get stronger.
    `https://harshaiqab-debug.github.io/SS-External/` in **Safari**, tap
    **Share**, then **Add to Home Screen**. It now opens full screen and works
    without signal in the gym.
-4. **Back up now and then.** Your workouts are stored only on the phone, and
+4. **Back up now and then.** Without a setup code, your workouts are stored only on the phone, and
    iPhone can clear website data. Use **Settings → Export backup**, and
    **Import backup** to restore.
 
@@ -76,6 +76,21 @@ with the watch's guesses, and never sends corrections.
   `garminconnect` library and can stop working when Garmin changes something.
 - Helper tests: `python -m unittest discover garmin-sync/helper` (needs
   `pip install garminconnect`).
+
+## The same data on iPhone and Mac
+
+Every device that has the setup code pasted in **Settings** shows the same workouts,
+weigh-ins, meals, levels and targets. They pass through the same private inbox.
+
+- To add a device: run `garmin-sync/setup.sh code` on the Mac, which copies the
+  code, then open the app on that device and paste it in **Settings**.
+- Records are merged one by one. Something missing on one device is never deleted on
+  the others, and levels follow the latest workout. The rules are in
+  `src/domain/devices.ts`.
+- The copy is kept in your own Cloudflare account until it is replaced. Anyone with
+  the setup code can open it, so treat the code like a password.
+- Evaluation results and the spoken cues setting stay on each device. Turn sharing
+  off for one device in **Settings**.
 
 ## Food
 

@@ -1,7 +1,8 @@
 /**
  * Private inbox between the strength app and the helper on the Mac (Cloudflare Worker + KV).
  * It holds finished workouts until the helper has put them into Garmin, and what the watch
- * counted per day (calories, sleep, heart rate) on its way to the app. It never sees a Garmin login.
+ * counted per day (calories, sleep, heart rate) on its way to the app. It also keeps the copy of the app's
+ * data that makes all connected devices show the same. It never sees a Garmin login.
  */
 export interface Kv {
   get(key: string): Promise<string | null>;
@@ -18,6 +19,8 @@ export interface Env {
 const APP_ORIGIN = 'https://harshaiqab-debug.github.io';
 const KEEP_SECONDS = 60 * 24 * 3600;
 const MAX_BYTES = 20_000;
+/** all workouts, weigh-ins and meals: years of them fit */
+const MAX_STATE = 10_000_000;
 const STATES = ['waiting', 'done', 'failed'];
 const ID = /^[A-Za-z0-9.-]{1,64}$/;
 
@@ -36,8 +39,9 @@ function parse(text: string): Record<string, unknown> | null {
   }
 }
 
-const reply = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), {
+const reply = (status: number, body: unknown) => replyText(status, JSON.stringify(body));
+const replyText = (status: number, body: string) =>
+  new Response(body, {
     status,
     headers: {
       'content-type': 'application/json',
@@ -79,6 +83,25 @@ export default {
         if (typeof values !== 'object' || values === null || Array.isArray(values)) return reply(400, { error: `not ${kind}` });
         await env.INBOX.put(kind, JSON.stringify({ [kind]: values }), { expirationTtl: KEEP_SECONDS });
         return reply(200, { ok: true });
+      }
+    }
+    // the app's data, stored as "<version>\n<json>" and kept until replaced; the app merges, the inbox only keeps it
+    if (kind === 'state' && !id) {
+      const saved = (await env.INBOX.get('state')) ?? '';
+      const cut = saved.indexOf('\n');
+      const v = saved.slice(0, Math.max(0, cut));
+      if (req.method === 'GET') {
+        if (v && url.searchParams.get('have') === v) return reply(200, { v });
+        return replyText(200, `{"v":"${v}","units":${v ? saved.slice(cut + 1) : '{}'}}`);
+      }
+      if (req.method === 'PUT') {
+        if ((url.searchParams.get('base') ?? '') !== v) return reply(409, { error: 'changed meanwhile' });
+        const text = await req.text();
+        if (text.length > MAX_STATE) return reply(413, { error: 'too big' });
+        if (!parse(text)) return reply(400, { error: 'not data' });
+        const next = crypto.randomUUID();
+        await env.INBOX.put('state', `${next}\n${text}`);
+        return reply(200, { v: next });
       }
     }
     if (req.method === 'PUT' && ID.test(id ?? '') && (kind === 'workouts' || kind === 'status')) {

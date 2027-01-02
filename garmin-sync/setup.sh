@@ -3,6 +3,7 @@
 # everything and keeps the setup code.
 #   ./setup.sh            install or update
 #   ./setup.sh update     only bring the helper and the inbox up to date
+#   ./setup.sh code       copy the setup code again, to connect another device
 #   ./setup.sh remove     stop the helper and delete what it stored on this Mac
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -19,6 +20,13 @@ if [ "${1:-}" = "remove" ]; then
   rm -f "$PLIST"
   rm -rf "$DEST"
   echo "Removed from this Mac. The inbox stays on Cloudflare: delete the Worker \"strength-inbox\" there."
+  exit 0
+fi
+
+if [ "${1:-}" = "code" ]; then
+  [ -f "$DEST/config.json" ] || { echo "The helper isn't set up on this Mac yet. Run setup.sh first."; exit 1; }
+  "$DEST/venv/bin/python" -c 'import json,sys; c=json.load(open(sys.argv[1])); print(c["url"]+"/#"+c["code"], end="")' "$DEST/config.json" | pbcopy
+  echo "Your setup code is copied. Open the app on the other device, and paste it in Settings. Keep it to yourself."
   exit 0
 fi
 

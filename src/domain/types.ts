@@ -103,6 +103,14 @@ export interface Settings {
   weightKg?: number;
 }
 
+/** For keeping several devices the same: see devices.ts. Absent until the first sync, and never in a backup. */
+export interface SyncMarks {
+  /** record → when it last changed, and a fingerprint to notice the next change */
+  marks: Record<string, [number, string]>;
+  /** deleted record → when */
+  gone: Record<string, number>;
+}
+
 export interface AppState {
   version: 1;
   history: SessionLog[];
@@ -117,4 +125,5 @@ export interface AppState {
   weights?: WeighIn[];
   /** the Food section: meals, and what the daily targets are worked out from */
   food?: FoodState;
+  sync?: SyncMarks;
 }
