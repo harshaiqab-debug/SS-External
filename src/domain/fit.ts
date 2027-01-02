@@ -33,6 +33,10 @@ export const GARMIN_EXERCISE: Record<string, [category: number, name?: number]> 
   plank: [19, 43], 'side-plank': [19, 66], // plank
   'dead-bug': [11, 1], 'bird-dog': [11, 19], // hip_stability: dead bug / quadruped with leg lift
   'russian-twist': [5, 46], // core
+  'toe-tap': [16], // leg_raise
+  'reverse-crunch': [6, 46], // crunch
+  'mountain-climber': [19, 40], // plank: mountain climber with hands on bench
+  'suitcase-march': [3], // carry
 };
 
 // Base types (FIT protocol)

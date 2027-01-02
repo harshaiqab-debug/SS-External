@@ -317,4 +317,44 @@ export const HOWTO: Record<string, HowTo> = {
     ],
     mistake: 'Only moving the arms. Turn your whole chest.',
   },
+  'toe-tap': {
+    muscles: 'deep stomach muscles',
+    steps: [
+      'Lie on your back, arms by your sides, knees bent at 90° above your hips.',
+      'Press your lower back into the carpet and rest your head.',
+      'Slowly lower one foot until your toes tap the floor, keeping the knee bent.',
+      'Bring it back up. Finish all reps, then switch legs.',
+    ],
+    mistake: 'Lower back lifting off the floor. Only lower your foot as far as you can keep it down.',
+  },
+  'reverse-crunch': {
+    muscles: 'stomach',
+    steps: [
+      'Lie on your back, arms by your sides, knees bent at 90° above your hips.',
+      'Rest your head and shoulders on the carpet and keep them there.',
+      'Use your stomach to curl your hips a little way off the floor, bringing your knees towards your chest.',
+      'Lower your hips slowly until they touch the carpet.',
+    ],
+    mistake: 'Swinging your legs to get up. A small, slow curl works your stomach more.',
+  },
+  'mountain-climber': {
+    muscles: 'stomach, with shoulders and thighs helping',
+    steps: [
+      'Put your hands on the edge of the flat bench, under your shoulders.',
+      'Walk your feet back until your body is one straight line.',
+      'Bring one knee towards your chest without moving your hips.',
+      'Put that foot back, then bring the other knee in. Each knee counts as one.',
+    ],
+    mistake: 'Rushing and letting your hips bounce up. Take about three seconds for each knee.',
+  },
+  'suitcase-march': {
+    muscles: 'side of the stomach (obliques)',
+    steps: [
+      'Stand tall with one dumbbell at your side, like a suitcase.',
+      'Tighten your stomach so the weight doesn’t pull you over.',
+      'Lift one knee up to hip height, put that foot down, then lift the other.',
+      'Keep marching slowly on the spot, then switch the dumbbell to the other hand.',
+    ],
+    mistake: 'Leaning to one side or shrugging. Keep both shoulders low and level.',
+  },
 };

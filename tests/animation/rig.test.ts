@@ -50,7 +50,7 @@ test('no limb swings the long way round between key poses', () => {
 });
 
 test('hands stay planted during push-ups and dips', () => {
-  for (const id of ['incline-push-up', 'push-up', 'decline-push-up', 'bench-dip']) {
+  for (const id of ['incline-push-up', 'push-up', 'decline-push-up', 'bench-dip', 'mountain-climber']) {
     const [a, b] = POSES[id].keyPoses.map((p) => joints(p).handR);
     expect(Math.hypot(a[0] - b[0], a[1] - b[1]), id).toBeLessThan(1);
   }
@@ -82,4 +82,12 @@ test('one-arm row: the standing knee is bent and the resting hand stays on the b
     expect(Math.abs(joints(p).handL[1] - 150)).toBeLessThan(6);
   }
   expect(joints(a).handL).toEqual(joints(b).handL);
+});
+
+test('lying core moves keep the head and shoulders on the floor', () => {
+  for (const id of ['toe-tap', 'reverse-crunch']) {
+    const [a, b] = POSES[id].keyPoses.map(joints);
+    expect(Math.hypot(a.shoulder[0] - b.shoulder[0], a.shoulder[1] - b.shoulder[1]), id).toBeLessThan(1);
+    expect(Math.hypot(a.head[0] - b.head[0], a.head[1] - b.head[1]), id).toBeLessThan(1);
+  }
 });

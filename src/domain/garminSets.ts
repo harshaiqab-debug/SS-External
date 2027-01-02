@@ -32,6 +32,10 @@ export const GARMIN_KEY: Record<string, [category: string, name?: string]> = {
   'dead-bug': ['HIP_STABILITY', 'DEAD_BUG'],
   'bird-dog': ['HIP_STABILITY', 'QUADRUPED_WITH_LEG_LIFT'],
   'russian-twist': ['CORE', 'RUSSIAN_TWIST'],
+  'toe-tap': ['LEG_RAISE'],
+  'reverse-crunch': ['CRUNCH', 'REVERSE_CRUNCH'],
+  'mountain-climber': ['PLANK', 'MOUNTAIN_CLIMBER_WITH_HANDS_ON_BENCH'],
+  'suitcase-march': ['CARRY'],
 };
 
 export interface GarminSet {
