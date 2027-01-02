@@ -34,13 +34,16 @@ def http_error(status):
 class FakeInbox:
     def __init__(self, *workouts):
         self.items = {w["id"]: w for w in workouts}
-        self.told, self.days = [], []
+        self.told, self.days, self.healths = [], [], []
 
     def workouts(self):
         return list(self.items.values())
 
     def put_days(self, days):
         self.days.append(days)
+
+    def put_health(self, health):
+        self.healths.append(health)
 
     def put_status(self, wid, state, note):
         self.told.append((wid, state, note))
@@ -54,6 +57,7 @@ class FakeGarmin:
         self.written, self.uploads = [], 0
         self.asked, self.summaries = [], {}
         self.beats = []  # (time, beats)
+        self.nights, self.nights_asked = {}, []
 
     def get_activities_by_date(self, *_):
         return self.activities
@@ -65,6 +69,16 @@ class FakeGarmin:
     def get_user_summary(self, date):
         self.asked.append(date)
         return self.summaries.get(date, {})
+
+    def get_sleep_data(self, date):
+        self.nights_asked.append(date)
+        return self.nights.get(date, {"dailySleepDTO": {"sleepTimeSeconds": None}})
+
+    def get_max_metrics_range(self, *_):
+        return [{"generic": {"calendarDate": "2026-12-06", "vo2MaxPreciseValue": 43.5, "vo2MaxValue": 44.0}, "cycling": None}]
+
+    def get_fitnessage_data(self, _):
+        return {"chronologicalAge": 40, "fitnessAge": 36.04}
 
     def get_activity_exercise_sets(self, _):
         return {"exerciseSets": self.sets}
@@ -86,6 +100,12 @@ def play(inbox, garmin, ledger=None, now=START + 1500, notes=None):
     connect = garmin if callable(garmin) else lambda: garmin
     g.Round(inbox, connect, ledger, now, (notes if notes is not None else []).append).run()
     return ledger
+
+
+def NO_HEALTH(now):
+    """Nothing to ask about health for the next hours."""
+    days = [datetime.fromtimestamp(now - n * 86400).strftime("%Y-%m-%d") for n in range(-1, g.DAYS_BACK + 1)]
+    return {"looked": now + 86400, "days": {d: {} for d in days}}
 
 
 class Tests(unittest.TestCase):
@@ -212,6 +232,7 @@ class Tests(unittest.TestCase):
                 "includesActivityData": True, "restingCaloriesFromActivity": 17.0,
             },
         }
+        ledger["_health"] = NO_HEALTH(now)
         play(inbox, garmin, ledger, now)
         self.assertEqual(len(garmin.asked), g.DAYS_PER_ROUND)
         self.assertEqual(inbox.days[0]["2026-12-31"], {"active": 117, "until": datetime(2027, 1, 1).timestamp() * 1000, "trained": 19, "steps": 7803})
@@ -236,7 +257,40 @@ class Tests(unittest.TestCase):
         def boom():
             raise AssertionError("contacted Garmin")
 
-        play(FakeInbox(), boom, {"_days": {"looked": START + 1400}})
+        play(FakeInbox(), boom, {"_days": {"looked": START + 1400}, "_health": NO_HEALTH(START + 1400)})
+
+    def test_sends_health_numbers_a_few_days_at_a_time(self):
+        now = datetime(2027, 1, 1, 14, 0).timestamp()
+        garmin, inbox = FakeGarmin(), FakeInbox()
+        ledger = {"_days": {"looked": now + 86400}}
+        garmin.summaries["2027-01-01"] = {
+            "restingHeartRate": 50, "averageStressLevel": 30, "bodyBatteryHighestValue": 90,
+            "moderateIntensityMinutes": 8, "vigorousIntensityMinutes": 5, "floorsAscended": 11.4,
+        }
+        garmin.summaries["2026-12-31"] = {"restingHeartRate": 51, "averageStressLevel": -1}
+        garmin.nights["2027-01-01"] = {
+            "avgOvernightHrv": 70.0,
+            "dailySleepDTO": {
+                "sleepTimeSeconds": 27000, "deepSleepSeconds": 3600, "remSleepSeconds": 5400,
+                "averageRespirationValue": 14.0, "sleepScores": {"overall": {"value": 81}},
+            },
+        }
+        play(inbox, garmin, ledger, now)
+        self.assertEqual(len(garmin.nights_asked), g.HEALTH_PER_ROUND)
+        day = "2027-01-01"
+        self.assertEqual(inbox.healths[0], {
+            "vo2max": {"2026-12-06": 43.5}, "age": {day: 36.0}, "younger": {day: 4.0},
+            "rest": {"2026-12-31": 51, day: 50}, "stress": {day: 30}, "battery": {day: 90}, "active": {day: 18}, "floors": {day: 11},
+            "sleep": {day: 7.5}, "deep": {day: 1.0}, "rem": {day: 1.5}, "score": {day: 81}, "hrv": {day: 70.0}, "breath": {day: 14.0},
+        })
+        for n in range(1, 8):
+            play(inbox, garmin, ledger, now + 300 * n)
+        self.assertEqual(len(set(garmin.nights_asked)), g.DAYS_BACK)
+        self.assertEqual(len(garmin.nights_asked), g.DAYS_BACK)  # each once, then quiet until the next hour
+        self.assertEqual(len(inbox.healths), 1)  # nothing new, nothing sent
+        garmin.nights_asked.clear()
+        play(inbox, garmin, ledger, now + 3700)
+        self.assertEqual(garmin.nights_asked[:3], ["2027-01-01", "2026-12-31", "2026-12-30"])
 
 
 if __name__ == "__main__":

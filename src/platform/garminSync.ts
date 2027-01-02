@@ -4,6 +4,7 @@
  */
 import { garminWorkout } from '../domain/garminSets';
 import { mergeWatchDays, type WatchDays } from '../domain/burned';
+import { mergeHealth, type WatchHealth } from '../domain/health';
 import type { SessionLog } from '../domain/types';
 
 export const GARMIN_KEY_STORAGE = 'tms.garmin.v1';
@@ -21,6 +22,8 @@ export interface GarminLink {
   items: Record<string, SyncItem>;
   /** calories burned per day, from the watch */
   days?: WatchDays;
+  /** fitness, sleep, stress and more, from the watch */
+  health?: WatchHealth;
   /** the inbox refused the code */
   badCode?: boolean;
 }
@@ -108,6 +111,18 @@ export async function readWatchDays(link: GarminLink, doFetch: typeof fetch = fe
     if (!r.ok) return link;
     const days = mergeWatchDays(link.days, ((await r.json()) as { days?: unknown }).days);
     return JSON.stringify(days) === JSON.stringify(link.days ?? {}) ? link : { ...link, days };
+  } catch {
+    return link;
+  }
+}
+
+/** Collect the watch's other health numbers. Like readWatchDays, it never throws. */
+export async function readWatchHealth(link: GarminLink, doFetch: typeof fetch = fetch): Promise<GarminLink> {
+  try {
+    const r = await doFetch(`${link.url}/health`, { headers: { authorization: `Bearer ${link.code}` } });
+    if (!r.ok) return link;
+    const health = mergeHealth(link.health, ((await r.json()) as { health?: unknown }).health);
+    return JSON.stringify(health) === JSON.stringify(link.health ?? {}) ? link : { ...link, health };
   } catch {
     return link;
   }

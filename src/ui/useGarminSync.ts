@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SessionLog } from '../domain/types';
-import { hasPending, loadLink, readWatchDays, parseSetupCode, saveLink, syncOnce, syncText, type GarminLink } from '../platform/garminSync';
+import { hasPending, loadLink, readWatchDays, readWatchHealth, parseSetupCode, saveLink, syncOnce, syncText, type GarminLink } from '../platform/garminSync';
 
 const POLL_MS = 60_000;
+/** these numbers change once a day */
+const HEALTH_EVERY_MS = 15 * 60_000;
 const NO_DAYS = {};
 
 /** `paused` while a workout is running: Extend can still change it. */
@@ -11,6 +13,7 @@ export function useGarminSync(storage: Storage, history: SessionLog[], weightKg:
   const latest = useRef({ link, history, weightKg, paused });
   latest.current = { link, history, weightKg, paused };
   const busy = useRef(false);
+  const healthAt = useRef(0);
 
   const update = useCallback(
     (next: GarminLink | null) => {
@@ -27,7 +30,11 @@ export function useGarminSync(storage: Storage, history: SessionLog[], weightKg:
     busy.current = true;
     try {
       const sent = hasPending(before, h) ? await syncOnce(before, h, { weightKg: kg }) : before;
-      const after = sent.badCode ? sent : await readWatchDays(sent);
+      let after = sent.badCode ? sent : await readWatchDays(sent);
+      if (!after.badCode && Date.now() - healthAt.current > HEALTH_EVERY_MS) {
+        healthAt.current = Date.now();
+        after = await readWatchHealth(after);
+      }
       // disconnected or reconnected meanwhile: that wins
       if (after !== before && latest.current.link === before) update(after);
     } finally {
@@ -51,13 +58,15 @@ export function useGarminSync(storage: Storage, history: SessionLog[], weightKg:
   return {
     connected: link !== null,
     days: link?.days ?? NO_DAYS,
+    health: link?.health,
     badCode: !!link?.badCode,
     /** false = that isn't a setup code */
     connect: (text: string, now: Date): boolean => {
       const parsed = parseSetupCode(text);
       if (!parsed) return false;
       const since = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-      update({ ...parsed, since: latest.current.link?.since ?? since, items: latest.current.link?.items ?? {}, days: latest.current.link?.days });
+      update({ ...parsed, since: latest.current.link?.since ?? since, items: latest.current.link?.items ?? {}, days: latest.current.link?.days, health: latest.current.link?.health });
+      healthAt.current = 0;
       return true;
     },
     disconnect: () => update(null),

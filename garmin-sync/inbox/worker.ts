@@ -1,7 +1,7 @@
 /**
  * Private inbox between the strength app and the helper on the Mac (Cloudflare Worker + KV).
- * It holds finished workouts until the helper has put them into Garmin, and the calories the watch
- * counted per day on their way to the app. It never sees a Garmin login.
+ * It holds finished workouts until the helper has put them into Garmin, and what the watch
+ * counted per day (calories, sleep, heart rate) on its way to the app. It never sees a Garmin login.
  */
 export interface Kv {
   get(key: string): Promise<string | null>;
@@ -69,15 +69,15 @@ export default {
       const found = await Promise.all(ids.map(async (x) => [x, await env.INBOX.get(`s:${x}`)] as const));
       return reply(200, { status: Object.fromEntries(found.filter(([, s]) => s).map(([x, s]) => [x, JSON.parse(s!)])) });
     }
-    // calories burned per day: all days in one entry, so that reading and writing stay cheap
-    if (kind === 'days' && !id) {
-      if (req.method === 'GET') return reply(200, JSON.parse((await env.INBOX.get('days')) ?? '{"days":{}}'));
+    // calories burned per day, and health numbers: all days in one entry, so that reading and writing stay cheap
+    if ((kind === 'days' || kind === 'health') && !id) {
+      if (req.method === 'GET') return reply(200, JSON.parse((await env.INBOX.get(kind)) ?? `{"${kind}":{}}`));
       if (req.method === 'PUT') {
         const text = await req.text();
         if (text.length > MAX_BYTES) return reply(413, { error: 'too big' });
-        const days = parse(text)?.days;
-        if (typeof days !== 'object' || days === null || Array.isArray(days)) return reply(400, { error: 'not days' });
-        await env.INBOX.put('days', JSON.stringify({ days }), { expirationTtl: KEEP_SECONDS });
+        const values = parse(text)?.[kind];
+        if (typeof values !== 'object' || values === null || Array.isArray(values)) return reply(400, { error: `not ${kind}` });
+        await env.INBOX.put(kind, JSON.stringify({ [kind]: values }), { expirationTtl: KEEP_SECONDS });
         return reply(200, { ok: true });
       }
     }

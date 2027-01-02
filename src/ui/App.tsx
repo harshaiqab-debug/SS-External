@@ -1,6 +1,6 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { generateWorkout } from '../domain/generator';
-import { burnedOn, isTracked } from '../domain/burned';
+import { burnedOn, isTracked, type WatchDays } from '../domain/burned';
 import { estimateKcal } from '../domain/calories';
 import { addDays } from '../domain/stats';
 import { encodeWorkoutFit, fitFileName } from '../domain/fit';
@@ -22,6 +22,8 @@ import { Food } from '../food/Food';
 import { useFoodSync } from '../food/useFoodSync';
 import type { Meal } from '../domain/meal';
 import { Done } from './Done';
+import { areasOn, scoreOf, type OverallInput } from '../domain/overall';
+import { Overall } from './Overall';
 import { Dashboard } from './Dashboard';
 import { Notices } from './Notices';
 import { Player } from './Player';
@@ -47,7 +49,8 @@ type Screen =
       introsSeenAtStart: Record<string, number>;
     }
   | { name: 'done'; result: PlayerState; logId: string; progressBefore: ProgressState; seconds: number; kcal: number }
-  | { name: 'evaluation' };
+  | { name: 'evaluation' }
+  | { name: 'overall' };
 
 interface AppProps {
   storage?: Storage;
@@ -132,7 +135,7 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
     meals,
     { kcal: foodTargets.kcal, protein: foodTargets.protein, burned: burnedLately, notes: foodProfile.notes },
     setMeals,
-    screen.name === 'food' || screen.name === 'dashboard',
+    screen.name === 'food' || screen.name === 'dashboard' || screen.name === 'overall',
   );
   const saveMeal = (m: Omit<Meal, 'updatedAt'>) => {
     const before = meals.find((x) => x.id === m.id);
@@ -272,6 +275,22 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
     setScreen({ name: 'dashboard' });
   };
 
+  const overallInput = useMemo<OverallInput>(
+    () => ({
+      history: state.history,
+      meals: state.food?.meals ?? [],
+      weights: state.weights ?? [],
+      heightCm: state.food?.profile.heightCm,
+      health: garmin.health,
+      today,
+      targetKcal: foodTargets.kcal,
+      targetProtein: foodTargets.protein,
+      burnedKcal: (d) => burned(d).kcal,
+    }),
+    [state.history, state.food, state.weights, garmin.health, today, foodTargets, burned],
+  );
+  const areas = useMemo(() => areasOn(overallInput), [overallInput]);
+
   const doneToday = isDoneToday(state.history, today);
   const notices = (
     <Notices
@@ -334,6 +353,9 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
               <TodayCard workout={workout} doneToday={doneToday} onStart={startWorkout} onOpen={() => open('workout')} />
             </>
           }
+          areas={areas}
+          score={scoreOf(areas)}
+          onOverall={() => setScreen({ name: 'overall' })}
           history={state.history}
           today={today}
           weightKg={weightKg}
@@ -345,6 +367,17 @@ export function App({ storage = localStorage, now = () => new Date() }: AppProps
           onRemoveWeight={(date) => setState((s) => ({ ...s, weights: removeWeighIn(s.weights ?? [], date) }))}
           garminStatus={garmin.textFor}
           onExport={exportLog}
+        />,
+      );
+    case 'overall':
+      return withTabs(
+        'dashboard',
+        <Overall
+          input={overallInput}
+          progress={state.progress}
+          steps={Object.entries(garmin.days as WatchDays).flatMap(([date, d]) => (date < today && d.steps !== undefined ? [{ date, value: d.steps }] : []))}
+          onBack={() => open('dashboard')}
+          onFoodSetup={() => open('food')}
         />,
       );
     case 'settings':

@@ -83,10 +83,10 @@ function Body({ x, shapes, main, helping }: { x: number; shapes: Shapes; main: M
 }
 
 /** Front and back of the body with the worked muscles lit up. */
-export function BodyMap({ main, helping = [] }: { main: Muscle[]; helping?: Muscle[] }) {
-  const label = `Muscles worked: ${muscleList(main)}${helping.length ? `. Also helping: ${muscleList(helping)}` : ''}`;
+export function BodyMap({ main, helping = [], label }: { main: Muscle[]; helping?: Muscle[]; label?: string }) {
+  const worked = `Muscles worked: ${muscleList(main)}${helping.length ? `. Also helping: ${muscleList(helping)}` : ''}`;
   return (
-    <svg className="body-map" viewBox="0 0 170 200" role="img" aria-label={label}>
+    <svg className="body-map" viewBox="0 0 170 200" role="img" aria-label={label ?? worked}>
       <Body x={42} shapes={FRONT} main={main} helping={helping} />
       <Body x={128} shapes={BACK} main={main} helping={helping} />
     </svg>

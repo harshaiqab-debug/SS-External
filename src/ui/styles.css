@@ -1514,3 +1514,245 @@ input {
 .food-top {
   justify-content: flex-end;
 }
+
+/* Overall progress: the circle on the dashboard, and its own page */
+.overall-card {
+  margin-top: 10px;
+}
+.overall-card .secondary-button {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+.overview {
+  position: relative;
+  margin-top: 6px;
+}
+.overview svg {
+  display: block;
+}
+.overview-ring {
+  position: relative;
+  width: 140px;
+  margin: 0 auto;
+}
+.overview-ring p {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+.overview-ring strong {
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+.overview-ring small {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.overview dl {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  column-gap: 148px;
+  grid-template-areas: 'training food' 'body recovery';
+}
+.overview dl > div {
+  align-self: center;
+}
+.area-training { grid-area: training; }
+.area-food { grid-area: food; }
+.area-body { grid-area: body; }
+.area-recovery { grid-area: recovery; }
+.area-food,
+.area-recovery {
+  text-align: right;
+}
+.overview dt {
+  font-size: 15px;
+  font-weight: 800;
+}
+.overview dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.overview-next {
+  margin: var(--space-3) 0 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.overview-how summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.overview-how h3 {
+  margin: var(--space-2) 0 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+.overview-how ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.overview-how li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 3px 0;
+}
+.score-graph {
+  margin-top: var(--space-2);
+}
+.watch-missing {
+  margin-top: var(--space-5);
+}
+.wide-note {
+  grid-column: span 2;
+  margin: 0;
+}
+.spark {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-2);
+}
+.spark-ends {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.sw-was { background: var(--bar-fill); }
+.sw-now { background: var(--pineapple); }
+.sw-enough { background: #ff6a2b; }
+.sw-some { background: #ffc094; }
+.signs {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.sign {
+  display: flex;
+  gap: var(--space-3);
+}
+.sign > span {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px dashed var(--hatch);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 15px;
+}
+.sign.good > span {
+  background: var(--pineapple);
+  color: var(--plate-yellow-ink);
+  border: 0;
+}
+.sign p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.sign strong {
+  display: block;
+  font-size: 15px;
+}
+.muscle-map {
+  max-width: 230px;
+  margin: var(--space-2) auto 0;
+}
+.muscle-sets {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.muscle-sets li {
+  display: grid;
+  grid-template-columns: 136px 1fr 30px;
+  align-items: center;
+  gap: var(--space-2);
+}
+.muscle-sets li > :last-child {
+  text-align: right;
+}
+.set-bar {
+  position: relative;
+  height: 10px;
+  border-radius: 4px;
+  background: var(--track);
+}
+.set-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: #ffc094;
+}
+.set-bar i.enough {
+  background: #ff6a2b;
+}
+.set-bar b {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--ink);
+}
+.week-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.week-table th,
+.week-table td {
+  padding: 8px 0;
+  text-align: right;
+  font-weight: 700;
+}
+.week-table thead th {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.week-table tr > :first-child {
+  text-align: left;
+}
+.week-table tbody tr {
+  border-top: 1px solid var(--line);
+}
+.watch-tile .dash-big {
+  font-size: 38px;
+}
+.overall .sub-head {
+  margin-bottom: 0;
+}
+.overall .dash-head {
+  margin-top: var(--space-2);
+}
